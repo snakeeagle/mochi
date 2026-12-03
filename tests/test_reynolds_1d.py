@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from mochi.ocvirk_bearing import short_bearing_force, static_load_capacity_n
-from mochi.reynolds_1d import solve_short_bearing_1d
+from mochi.common.journal import short_bearing_force, static_load_capacity_n
+from mochi.common.verification import solve_short_bearing_1d
 
 
 @pytest.mark.parametrize("eps", [0.1, 0.3, 0.5, 0.7, 0.9])

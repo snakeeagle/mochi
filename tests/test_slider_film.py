@@ -4,9 +4,8 @@ import math
 
 import pytest
 
-from mochi.bush_film import AXIAL_CLEARANCE_M, LUBRICANT_VISCOSITY_PA_S
-from mochi.kinematics import RotaryGeometry
-from mochi.slider_film import flat_slider_film
+from mochi.common.films import AXIAL_CLEARANCE_M, LUBRICANT_VISCOSITY_PA_S, flat_slider_film
+from mochi.common.geometry import RotaryGeometry
 
 H = RotaryGeometry.default().cylinder_height_m - 2 * AXIAL_CLEARANCE_M
 LF = 11.94e-3
@@ -126,8 +125,16 @@ def test_gas_bias_equal_ends_add_pressure_times_area() -> None:
     p_gas = 2.0e6
     base = flat_slider_film(0.0, 0.0, 0.0, 0.0, 0.0, length_m=LF, height_m=H, clearance_m=CF)
     biased = flat_slider_film(
-        0.0, 0.0, 0.0, 0.0, 0.0, length_m=LF, height_m=H, clearance_m=CF,
-        pressure_start_pa=p_gas, pressure_end_pa=p_gas,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        length_m=LF,
+        height_m=H,
+        clearance_m=CF,
+        pressure_start_pa=p_gas,
+        pressure_end_pa=p_gas,
     )
     assert biased.normal_force_n - base.normal_force_n == pytest.approx(p_gas * LF * H, rel=1e-3)
     assert biased.throughflow_m3_s == 0.0
@@ -138,8 +145,17 @@ def test_gas_bias_ramp_shifts_load_and_leaks() -> None:
 
     p_gas, mu = 1.0e6, LUBRICANT_VISCOSITY_PA_S
     f = flat_slider_film(
-        0.0, 0.0, 0.0, 0.0, 0.0, length_m=LF, height_m=H, clearance_m=CF, n_s=4001,
-        pressure_start_pa=p_gas, pressure_end_pa=0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        length_m=LF,
+        height_m=H,
+        clearance_m=CF,
+        n_s=4001,
+        pressure_start_pa=p_gas,
+        pressure_end_pa=0.0,
     )
     assert f.normal_force_n == pytest.approx(0.5 * p_gas * LF * H, rel=2e-3)
     assert f.throughflow_m3_s == pytest.approx(H * p_gas * CF**3 / (12.0 * mu * LF), rel=1e-3)
@@ -150,8 +166,76 @@ def test_gas_bias_defaults_are_backward_compatible() -> None:
 
     a = flat_slider_film(0.0, 1.0e-4, 0.0, 0.0, 0.5, length_m=LF, height_m=H, clearance_m=CF)
     b = flat_slider_film(
-        0.0, 1.0e-4, 0.0, 0.0, 0.5, length_m=LF, height_m=H, clearance_m=CF,
-        pressure_start_pa=0.0, pressure_end_pa=0.0,
+        0.0,
+        1.0e-4,
+        0.0,
+        0.0,
+        0.5,
+        length_m=LF,
+        height_m=H,
+        clearance_m=CF,
+        pressure_start_pa=0.0,
+        pressure_end_pa=0.0,
     )
     assert a.normal_force_n == pytest.approx(b.normal_force_n)
     assert a.throughflow_m3_s == 0.0
+
+
+def test_couette_drag_opposes_the_slide_and_scales_with_speed() -> None:
+    """The pad shears a film against a fixed vane, so the drag is minus the slide.
+
+    Reversing the slide reverses the force; doubling it doubles the force, since the Couette
+    traction ``mu U / h`` is linear in ``U`` at a frozen geometry.
+    """
+
+    forward = _slider(0.0, 0.0, 0.0, 0.0, 0.86)
+    reverse = _slider(0.0, 0.0, 0.0, 0.0, -0.86)
+    faster = _slider(0.0, 0.0, 0.0, 0.0, 1.72)
+
+    assert forward.shear_force_n < 0.0
+    assert reverse.shear_force_n == pytest.approx(-forward.shear_force_n, rel=1e-12)
+    assert faster.shear_force_n == pytest.approx(2.0 * forward.shear_force_n, rel=1e-12)
+    assert _slider(0.0, 0.0, 0.0, 0.0, 0.0).shear_force_n == pytest.approx(0.0, abs=1e-15)
+
+
+def test_couette_drag_on_a_parallel_pad_is_the_closed_form() -> None:
+    """With no tilt and no approach the film is uniform, so the integral is exact.
+
+    ``F = mu U (L H) / c`` -- the check that the trapezoid over ``1/h`` is not off by a factor
+    hiding in the pad length or the axial height.
+    """
+
+    slide, gap = 0.86, CF
+    f = _slider(0.0, 0.0, 0.0, 0.0, slide)
+    expected = -LUBRICANT_VISCOSITY_PA_S * slide * LF * H / gap
+    assert f.shear_force_n == pytest.approx(expected, rel=1e-9)
+
+
+def test_a_converging_pad_drags_harder_than_a_parallel_one() -> None:
+    """Shear lives in ``1/h``, so thinning the pad raises the drag above the mean-film value.
+
+    This is why the force integrates ``1/h`` rather than evaluating one thickness: a pad whose
+    mean film equals the parallel case still drags more, and the difference is not small.
+    """
+
+    parallel = _slider(0.0, 0.0, 0.0, 0.0, 0.86)
+    converging = _slider(0.0, 1.2e-3, 0.0, 0.0, 0.86)  # same mean film, wedge-shaped
+    assert abs(converging.shear_force_n) > abs(parallel.shear_force_n)
+
+
+def test_a_moving_pad_on_a_fixed_wall_is_the_runner_reversed() -> None:
+    """Pad sliding at ``v`` on a fixed vane = pad at rest with the vane running at ``-v``.
+
+    The wedge rides the pad, so only the wall speed past the pad builds pressure. A pad that
+    moves toward its thin end drags oil out of the gap (no load); toward its thick end it
+    carries load -- the opposite of feeding ``v`` in as the runner speed.
+    """
+
+    kw = {"length_m": LF, "height_m": H, "clearance_m": CF}
+    moving = flat_slider_film(0.0, 5.0e-4, 0.0, 0.0, 0.86, pad_moves=True, **kw)
+    runner = flat_slider_film(0.0, 5.0e-4, 0.0, 0.0, -0.86, **kw)
+    assert moving.normal_force_n == pytest.approx(runner.normal_force_n, rel=1e-12)
+    assert moving.moment_nm == pytest.approx(runner.moment_nm, rel=1e-12)
+    assert moving.normal_force_n > 0.0  # thick end (+s) leads: converging in the pad frame
+    thin_lead = flat_slider_film(0.0, -5.0e-4, 0.0, 0.0, 0.86, pad_moves=True, **kw)
+    assert thin_lead.normal_force_n == pytest.approx(0.0, abs=1e-9)

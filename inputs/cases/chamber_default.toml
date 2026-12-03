@@ -1,0 +1,11 @@
+# 지금 mochi.common.chamber 의 기본 압력 (registry.toml 의 default_case).
+label = "R22 기본 (6.3 / 15.2 kgf/cm²A)"
+status = "active"
+suction_kgf_cm2_a = 6.3           # 0.618 MPa, 증발 포화 6.8 °C (CoolProp HEOS)
+discharge_kgf_cm2_a = 15.2        # 1.491 MPa, 응축 포화 38.8 °C
+recess_kgf_cm2_a = 16.0           # 1.569 MPa. 사용자 2026-10-23: 이 16 은 게이지값이었다 (= 17.033 A).
+                                  # 게이지 보정은 아직 적용하지 않음 (R22_CONDITIONS.md 9.1, INPUT_REGISTRY_SPEC 7절 3단계)
+polytropic_exponent = 1.10        # R22, 포화 1.100 ~ 10 K 과열 1.105
+frequency_hz = 30.0               # RotaryGeometry.default() 의 회전 주파수 (1800 rpm)
+source = "사용자 2026-10-20/21 (SEER A 표의 R290 포화압을 R22 에 사용). mochi.common.chamber 50–72행에서 옮김"
+note = "크랭크 쪽은 토출압보다 5 % 높음 (절대압으로 읽었을 때)"

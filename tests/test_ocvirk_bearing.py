@@ -4,25 +4,22 @@ import math
 
 import pytest
 
-from mochi.chambers import build_cycle_trace
-from mochi.journal_bearing import (
+from mochi.common.chamber import RECESS_PRESSURE_PA, build_cycle_trace, peak_rotor_force_n
+from mochi.common.geometry import RotaryGeometry
+from mochi.common.journal import (
     JOURNAL_CLEARANCE_M,
     JOURNAL_LENGTH_M,
     JOURNAL_RADIUS_M,
     LUBRICANT_VISCOSITY_PA_S,
-    journal_relative_speed_rad_s,
-    petroff_friction,
-)
-from mochi.kinematics import RotaryGeometry
-from mochi.ocvirk_bearing import (
     crank_pin_entrainment_speed_rad_s,
     eccentric_friction_torque_nm,
     eccentricity_cycle,
     equilibrium_eccentricity_ratio,
+    journal_relative_speed_rad_s,
+    petroff_friction,
     short_bearing_force,
     static_load_capacity_n,
 )
-from mochi.true_gas_force import peak_rotor_force_n
 
 _PREFACTOR = (
     LUBRICANT_VISCOSITY_PA_S * JOURNAL_RADIUS_M * JOURNAL_LENGTH_M**3 / JOURNAL_CLEARANCE_M**2
@@ -171,7 +168,10 @@ def test_cycle_peak_eccentricity_tracks_the_peak_reaction(trace) -> None:
     cycle = eccentricity_cycle(geometry, samples=SWEEP_SAMPLES, trace=trace)
     assert 0.0 < cycle.peak_eccentricity_ratio < 1.0
     assert max(cycle.load_n) == pytest.approx(
-        peak_rotor_force_n(geometry, samples=SWEEP_SAMPLES, trace=trace), rel=0.02
+        peak_rotor_force_n(
+            geometry, samples=SWEEP_SAMPLES, trace=trace,
+            recess_pressure_pa=RECESS_PRESSURE_PA, land_mode="linear",
+        ), rel=0.02
     )
     # The minimum film thickness is the clearance scaled by the peak eccentricity.
     assert cycle.minimum_film_thickness_m == pytest.approx(

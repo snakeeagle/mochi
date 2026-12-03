@@ -4,7 +4,8 @@ import math
 
 import pytest
 
-from mochi.journal_bearing import (
+from mochi.common.geometry import RotaryGeometry
+from mochi.common.journal import (
     JOURNAL_CLEARANCE_M,
     JOURNAL_LENGTH_M,
     JOURNAL_RADIUS_M,
@@ -12,7 +13,6 @@ from mochi.journal_bearing import (
     journal_relative_speed_rad_s,
     petroff_friction,
 )
-from mochi.kinematics import RotaryGeometry
 
 
 def _petroff_torque(speed_rad_s: float) -> float:
@@ -49,8 +49,29 @@ def test_friction_power_is_torque_times_relative_speed() -> None:
     )
 
 
-def test_relative_speed_is_the_shaft_speed_minus_the_rotor_swing() -> None:
-    """omega_rel = omega*(1 - dphi/dtheta); it stays near, and below 2x, the shaft speed."""
+def test_relative_speed_adds_the_counter_rotating_swing_at_top_dead_centre() -> None:
+    """The pin turns clockwise (theta clockwise) while phi is counter-clockwise; at TDC the
+    rotor swings counter-clockwise (dphi/dtheta = +e/l_g), so the two spins ADD.
+
+    Pins the 2026-10-08 sign fix: the old omega*(1 - dphi/dtheta) gave 154.6 rad/s here.
+    """
+
+    from mochi.common.geometry import prescribed_state
+
+    geometry = RotaryGeometry.default()
+    shaft = geometry.angular_speed_rad_s
+    h = 1.0e-6
+    dphi = (
+        prescribed_state(geometry, h).rotor_orientation_rad
+        - prescribed_state(geometry, -h).rotor_orientation_rad
+    ) / (2.0 * h)
+    assert dphi > 0.0  # counter-clockwise swing while the crank turns clockwise
+    assert journal_relative_speed_rad_s(geometry, 0.0) == pytest.approx(shaft * (1.0 + dphi))
+    assert journal_relative_speed_rad_s(geometry, 0.0) > shaft
+
+
+def test_relative_speed_is_the_shaft_speed_plus_the_rotor_swing() -> None:
+    """omega_rel = omega*(1 + dphi/dtheta); it stays near, and below 2x, the shaft speed."""
 
     geometry = RotaryGeometry.default()
     shaft = geometry.angular_speed_rad_s

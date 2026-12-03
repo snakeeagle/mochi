@@ -36,11 +36,18 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
+markers = [
+    "slow: takes a minute or more (input-registry bitwise equivalence)",
+    "preflight: run with the input preflight enforcing (tests/conftest.py)",
+]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# Finished one-off scripts, kept verbatim (archive/scripts/README.md), and the verbatim
+# pre-frames copies the (d) detector is tested on (tests/test_scan_scripts.py).
+extend-exclude = ["archive/scripts", "tests/fixtures/scan_6_6_2"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP"]

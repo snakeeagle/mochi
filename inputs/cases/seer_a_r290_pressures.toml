@@ -1,0 +1,7 @@
+label = "SEER A 표의 R290 포화압 (크랭크 쪽 압력 게이지 보정)"
+status = "recorded"
+suction_kgf_cm2_a = 6.3
+discharge_kgf_cm2_a = 15.2
+recess_kgf_cm2_g = 16.0           # 16 kgf/cm²G + 1 atm = 17.033 kgf/cm²A = 1.6704 MPa
+source = "사용자 2026-10-21: SEER A 표 (R290 포화압, 9.1 / 43.7 °C); 크랭크 쪽 압력 16 kgf/cm²G (사용자 2026-10-23) + 1 atm. mochi.common.rig_conditions 에서 옮김"
+note = "chamber_default 에 크랭크 쪽 압력 게이지 보정을 넣은 것. R22 포화 6.8 / 38.8 °C; 압력비 2.41; 크랭크 쪽이 토출보다 1.83 kgf/cm² 높음. 적용은 사용자 확인 후 (R22_CONDITIONS.md 9.1)"

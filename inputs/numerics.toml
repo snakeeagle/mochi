@@ -1,0 +1,21 @@
+# 격자와 표본 수. 모델 스위치(seal_contact, curved_shear_moment 등)는 방법론이라 src 의
+# mochi.film9.io.PRODUCTION 에 남는다. 여기에는 숫자만 둔다.
+
+[film9_production]                # 유막 9 자유도 production (mochi.film9.io.PRODUCTION)
+revolutions = 4
+samples = 180                     # 마지막 회전의 출력 표본
+grid_samples = 180                # 가스 격자
+n_beta = 121                      # 곡면 막 격자
+n_s = 81                          # 평면 막 격자
+source = "docs/bush_film_revision_2026-08.md 6.2–6.9"
+
+[gt7]                             # G-T 7 자유도 기본 격자 (Bush6Config)
+n_beta = 121
+n_s = 81
+grid_samples = 180                # 유막 9 자유도 production 과 같은 가스 격자
+source = "G-T 7 명세 2.4"
+
+[clearance_study]                 # scripts/run_clearance_study.py GRID (사용자 2026-11-03)
+n_beta = 242
+n_s = 162
+source = "CLEARANCE_STUDY.md 6.6: production 격자의 두 배. 끝 유량 2–3 %, 부시 손실 3 % 안"

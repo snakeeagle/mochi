@@ -126,7 +126,8 @@ in_max, in_min}.png`.
   clearance rides the *positions* (tight `atol` 1e-10/1e-11), not the loose velocity difference, so it
   converges where the friction cannot.
 - **\*IN min is a clamp, not a physical film.** The IN (suction-side) piece is driven to the
-  eccentricity clamp `_MAX_ARC_ECC_RATIO=0.99`, so its min gap sits at the floor
+  eccentricity clamp (`_MAX_ARC_ECC_RATIO=0.99`, since replaced by the point-wise
+  `_MIN_FILM_M` -- see bush_film_revision_2026-08.md 6.6), so its min gap sat at the floor
   `curved_gap·(1−0.99) = 30 µm × 0.01 = 0.30 µm` (near metal contact). This is a **known model limit**
   (§4.11): the true IN min gap needs a vane-bush **EHL/contact** treatment; the reported 0.30 µm is the
   clamp, held flat across `n_beta` until `n_beta=481` lifts it to 0.339 µm. The OUT piece (discharge)
@@ -140,8 +141,9 @@ fixed at 8 for the grid study. Three channels reach steady state within a few re
 toward its ~1.3 um contact equilibrium, so the loss climbs 21.6 (rev 2) → 35.3 (rev 4) → 44.4
 (rev 6) — a slow squeeze-limited transient, **not divergence** (increments shrink), settling near
 52 W by rev 14. The fix is a **warm-start**: begin each piece at the gas/asperity force balance
-(`h_eq = sigma ln(2 P0/|dp|)`), applied automatically when `gas_film_boundary` and
-`flat_mixed_lubrication` are both on. Warm-started, the position converges from rev 3 and the
+(`h_eq = sigma ln(2 P0/|dp|)`), applied automatically when `flat_mixed_lubrication` is on
+(it was gated on `gas_film_boundary` too, until that flag was removed and the boundary became
+unconditional). Warm-started, the position converges from rev 3 and the
 friction from rev 6–8 to ~53 W, so `revolutions=8` is a safe fixed value for the grid study.
 
 ## Caveat

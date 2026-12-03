@@ -4,15 +4,15 @@ import math
 
 import pytest
 
-from mochi.chambers import build_cycle_trace
-from mochi.gas_force import (
+from mochi.common.chamber import (
     _arc_force,
     _foot_normal_angles,
+    build_cycle_trace,
     gas_load,
     gas_torque_work_j,
+    indicated_work_j,
 )
-from mochi.indicated_work import indicated_work_j
-from mochi.kinematics import RotaryGeometry
+from mochi.common.geometry import RotaryGeometry
 
 TRACE_SAMPLES = 72
 TRACE_STEP_M = 2.0e-4

@@ -1,0 +1,8 @@
+label = "첫 가시화 시험 2026-10-23 (4800 rpm)"
+status = "recorded"
+suction_kgf_cm2_g = 5.73          # 6.763 kgf/cm²A = 0.6632 MPa
+discharge_kgf_cm2_g = 16.06       # 17.093 kgf/cm²A = 1.6763 MPa
+recess_kgf_cm2_g = 16.0           # 이 시험에서도 같다고 가정
+speeds_rpm = [4800]
+source = "사용자 2026-10-23: 4800 rpm 가시화 시험의 게이지 5.73 / 16.06 kgf/cm²G; 크랭크 쪽 압력 16 kgf/cm²G (사용자 2026-10-23) + 1 atm. mochi.common.rig_conditions 에서 옮김"
+note = "R22 포화 9.13 / 43.69 °C = SEER A 온도를 R22 로 (CoolProp HEOS); 압력비 2.53; 등엔트로피 n 1.094 (포화) – 1.100 (10 K 과열)이라 DEFAULT_POLYTROPIC_EXPONENT 1.10 유지. 크랭크 쪽 압력 17.033 kgf/cm²A 는 여기서 토출보다 0.06 kgf/cm² (6 kPa) 낮다."

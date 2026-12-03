@@ -1,0 +1,21 @@
+{
+ "version": "2026.12.03-2",
+ "digest": "5383fb4ff91bee4f26b9288461a7b8d9a4f67216d423dd88668f1ad0889e029c",
+ "files": {
+  "cases/_template.toml": "e1166d35f0f72a7246e252152715c8da39247fc201328883a8abbdc51f736824",
+  "cases/chamber_default.toml": "1f0cf8a1fb345452e76898bbc5c1aefa3a00a89f111c64996ca4e10115fdfc97",
+  "cases/pc2.toml": "c5d8857e497c3b4f988cf973e21f9dd29e7dbfae49d80afdf01a7696e70101e3",
+  "cases/seer_a.toml": "7c049b83139901ef0fd9756ff9077c644b34fe4e08c5113e0564b18db49f01e4",
+  "cases/seer_a_r290_pressures.toml": "8fd34a942d698eede3df82f7b498d6a830ba33cee5311043fe9dff1c4658007a",
+  "cases/test_2026-10-23.toml": "70ce6c67f7331987e49c79bd10e50ed4536cd3888aa9f7a11c84f87a3c78fd38",
+  "contact.toml": "7c082e5da5e279dd89a423ab09b517e4fae5c981c0f88c3661943a08cbb82310",
+  "geometry.toml": "7295cc98069951f2bfa76dee2bc52da04296d96ab4af4e9c349d336d07475a85",
+  "lubricant.toml": "c9de2801c0f3a0077c9713238904c26c1c01e2de89372210a33617c573c2f7e9",
+  "materials.toml": "29f11cec862e8aeb421a69cc96dd1ae819ae37a098512078851ad7a9266ee96a",
+  "numerics.toml": "a7652455b7b2086d86c40844d4897282c7ec9368656f23b8b6b7d0a9961fea2a",
+  "parts.toml": "f5426923a7238c60e0b4a7d3e508300686e58985c79bc9ee3cace4e30b11d57a",
+  "registry.toml": "686d317df478bae801562815cac12ce2e656767661435dcaeebd8c8820a8bae1"
+ },
+ "written": "2026-12-03T19:23:46",
+ "note": "tools/check_inputs.py --lock 만 이 파일을 쓴다. 손으로 고치지 않는다."
+}

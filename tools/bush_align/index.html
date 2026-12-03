@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bush Photo Alignment</title>
+<style>
+:root{--bg:#f3f3f1;--panel:#fff;--ink:#1c1c1c;--muted:#666;--line:#d9d9d4;--accent:#1f6fb4;--bad:#b3261e;--ok:#2a7d3a}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Times New Roman",Arial,sans-serif;font-size:14px}
+#side{width:340px;min-width:340px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px 12px}
+#main{flex:1;position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%;background:#1b1b1b;cursor:crosshair}
+h1{font-size:17px;margin:2px 0 8px}
+h2{font-size:14px;margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--line)}
+select,input[type=number]{font:inherit;padding:2px 4px}
+input[type=number]{width:96px}
+table{border-collapse:collapse;width:100%}
+td{padding:2px 3px;border-bottom:1px solid #eee;vertical-align:middle}
+tr.sel{background:#e7f0fa}
+tr.excl td.nm{color:#999;text-decoration:line-through}
+td.nm{cursor:pointer;white-space:nowrap}
+td.res{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)} .ok{color:var(--ok)}
+.row{display:flex;align-items:center;gap:6px;margin:3px 0}
+.row label{min-width:92px}
+button{font:inherit;padding:3px 8px;margin:2px 2px 2px 0;cursor:pointer}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+#status{position:absolute;left:8px;bottom:6px;color:#ddd;font:12px Arial,sans-serif;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:3px;pointer-events:none}
+#legend{position:absolute;right:8px;top:6px;color:#ddd;font:12px Arial,sans-serif;background:rgba(0,0,0,.55);padding:4px 8px;border-radius:3px;pointer-events:none;line-height:1.5}
+.sw{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+kbd{font:11px Arial;border:1px solid #bbb;border-radius:3px;padding:0 3px;background:#f6f6f6}
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>부시 사진 정렬 도구</h1>
+  <div class="row"><label>부품</label><select id="part"></select></div>
+  <div class="small" id="gen"></div>
+
+  <h2>사진</h2>
+  <table id="list"></table>
+  <div class="small">사용 = w(s) 계산에 넣음, 보기 = 화면 표시. 오차 = 이 사진의 E_edge 점(원호·평면)에서 모형 윤곽까지 거리 중앙값.</div>
+
+  <h2>선택한 사진</h2>
+  <div class="row"><label>이름</label><span id="selname">-</span></div>
+  <div class="row"><label>투명도</label><input type="range" id="alpha" min="0" max="1" step="0.05" style="flex:1"></div>
+  <div class="row"><label>배율 (µm/px)</label><input type="number" id="sc" step="0.01"></div>
+  <div class="row"><label>회전 (°)</label><input type="number" id="th" step="0.05"></div>
+  <div class="row"><label>x (mm)</label><input type="number" id="tx" step="0.001"></div>
+  <div class="row"><label>y (mm)</label><input type="number" id="ty" step="0.001"></div>
+  <div class="row"><label>좌우 뒤집기</label><input type="checkbox" id="flip"></div>
+  <div>
+    <button id="icp">자동 미세맞춤 (회전·이동)</button>
+    <button id="icps">자동 미세맞춤 (배율 포함)</button>
+    <button id="reset">자동 배치로 되돌리기</button>
+  </div>
+
+  <h2>표시</h2>
+  <div class="row"><input type="checkbox" id="showModel" checked><label for="showModel">모형 윤곽 (보이는 경계)</label></div>
+  <div class="row"><input type="checkbox" id="showEdge" checked><label for="showEdge">E_edge 점 (끝면 경계)</label></div>
+  <div class="row"><input type="checkbox" id="showWall"><label for="showWall">E_wall 점 (실제 측면)</label></div>
+  <div class="row"><input type="checkbox" id="allPts"><label for="allPts">모든 사진의 점 표시</label></div>
+  <div class="row"><input type="checkbox" id="showS" checked><label for="showS">s 눈금 (1 mm)</label></div>
+  <div class="row"><input type="checkbox" id="solo"><label for="solo">선택한 사진만 보기</label></div>
+  <div class="row"><input type="checkbox" id="pix"><label for="pix">픽셀 그대로 (보간 끔)</label></div>
+  <div><button id="fit">전체 보기</button><button id="fitSel">선택 사진으로 확대</button></div>
+
+  <h2>저장</h2>
+  <div>
+    <button id="save">저장 (placement_manual.json)</button>
+    <label><input type="file" id="load" accept=".json" style="width:200px"></label>
+  </div>
+  <div class="small">두 부시 모두 한 파일에 저장된다. 브라우저에도 자동 저장되어 다시 열면 이어서 작업한다.
+    <button id="clearLocal">브라우저 저장 지우기</button></div>
+
+  <h2>조작</h2>
+  <div class="small">
+    왼쪽 끌기: 선택 사진 이동 · <kbd>Shift</kbd>+왼쪽 끌기: 선택 사진 회전 (사진 중심 기준)<br>
+    오른쪽(또는 가운데) 끌기 / <kbd>Space</kbd>+끌기: 화면 이동 · 휠: 확대·축소<br>
+    <kbd>←↑→↓</kbd> 1 µm 이동 (<kbd>Shift</kbd> 10 µm) · <kbd>Q</kbd>/<kbd>E</kbd> 0.05° 회전 (<kbd>Shift</kbd> 0.5°)<br>
+    <kbd>Z</kbd>/<kbd>X</kbd> 배율 ∓0.1 % (<kbd>Shift</kbd> 1 %) · <kbd>F</kbd> 뒤집기 · <kbd>H</kbd> 보기 켜고 끄기<br>
+    <kbd>[</kbd>/<kbd>]</kbd> 이전/다음 사진 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기
+  </div>
+  <div class="small" style="margin-top:8px">맞추는 기준: 사진의 끝면 경계(E_edge, 초록 점)가 노란 모형 선 위에 오도록. 모형은 리그 영상에서 잰 보이는 윤곽(field_kit/shapes/r22_image_mean.json − 0.1 mm)이다. 흡입 부시는 오른쪽 볼록, 토출 부시는 리그 코드와 같이 거울상(왼쪽 볼록). 사진을 거울상으로 찍었을 때만 뒤집기를 쓴다. s = 원호 아래 모서리에서 원호를 따라간 뒤 평면을 거쳐 돌아오는 거리.</div>
+</div>
+<div id="main">
+  <canvas id="cv"></canvas>
+  <div id="legend">
+    <div><span class="sw" style="background:#ffd23f"></span>모형 윤곽 (보이는 경계)</div>
+    <div><span class="sw" style="background:#3ddc84"></span>E_edge (선택 사진)</div>
+    <div><span class="sw" style="background:#ff4d4d"></span>E_wall (선택 사진)</div>
+    <div><span class="sw" style="background:#4fb3ff"></span>선택 사진 테두리</div>
+  </div>
+  <div id="status"></div>
+</div>
+<script src="align_data.js"></script>
+<script>
+"use strict";
+const D = window.ALIGN_DATA;
+const W = D.image_size[0], H = D.image_size[1], UC = (W - 1) / 2, VC = (H - 1) / 2;
+const LS_KEY = "bush_align_v2";  // v2 (2026-11-16): discharge bush model mirrored; v1 positions kept for the suction bush only
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+let part = Object.keys(D.parts)[0];
+let sel = 0;
+let view = {ox: 0, oy: 0, z: 40};
+const state = {};
+const imgs = {};
+const undo = [];
+
+function autoOf(ph) {
+  const a = ph.auto;
+  return {file: ph.file, use: a.placed, vis: true, alpha: 0.65, scale_um_px: a.scale_um_px,
+          theta_rad: a.theta_rad, t: [a.t[0], a.t[1]], flip: a.flip || 1};
+}
+function initState() {
+  for (const p in D.parts) state[p] = D.parts[p].photos.map(autoOf);
+  try {
+    let saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (!saved) {
+      const old = JSON.parse(localStorage.getItem("bush_align_v1") || "null");
+      if (old && old.parts && old.parts.Bush_suc) saved = {parts: {Bush_suc: old.parts.Bush_suc}};
+    }
+    if (saved && saved.parts) applyLoaded(saved);
+  } catch (e) { /* storage unavailable */ }
+}
+function applyLoaded(obj) {
+  for (const p in obj.parts) {
+    if (!state[p]) continue;
+    for (const e of obj.parts[p]) {
+      const k = state[p].findIndex(s => s.file === e.file);
+      if (k < 0) continue;
+      Object.assign(state[p][k], {use: e.use !== false, scale_um_px: +e.scale_um_px, theta_rad: +e.theta_rad,
+        t: [+e.t[0], +e.t[1]], flip: e.flip === -1 ? -1 : 1});
+      if (e.vis !== undefined) state[p][k].vis = !!e.vis;
+      if (e.alpha !== undefined) state[p][k].alpha = +e.alpha;
+    }
+  }
+}
+function persist() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(exportObj())); } catch (e) { /* ignore */ }
+}
+function exportObj() {
+  const parts = {};
+  for (const p in state) parts[p] = state[p].map(s => ({file: s.file, use: s.use, flip: s.flip,
+    scale_um_px: s.scale_um_px, theta_rad: s.theta_rad, t: s.t, vis: s.vis, alpha: s.alpha}));
+  return {tool: "tools/bush_align", saved: new Date().toISOString(),
+          convention: "[x, y]_mm = (scale_um_px/1000) * Rot(theta_rad) [flip*u, -v] + t;  u, v = image column, row (px)",
+          parts};
+}
+
+// ---------- geometry ----------
+function pm(s) { // photo pixel -> model mm coefficients
+  const sc = s.scale_um_px / 1000, c = Math.cos(s.theta_rad), n = Math.sin(s.theta_rad), f = s.flip;
+  return {A: sc * c * f, B: sc * n, C: sc * n * f, Dd: -sc * c, tx: s.t[0], ty: s.t[1]};
+}
+function toModel(s, u, v) { const m = pm(s); return [m.A * u + m.B * v + m.tx, m.C * u + m.Dd * v + m.ty]; }
+function toScreen(x, y) { return [view.ox + view.z * x, view.oy - view.z * y]; }
+function toWorld(X, Y) { return [(X - view.ox) / view.z, (view.oy - Y) / view.z]; }
+function keepCentre(s, fn) { const c = toModel(s, UC, VC); fn(); const c2 = toModel(s, UC, VC); s.t = [s.t[0] + c[0] - c2[0], s.t[1] + c[1] - c2[1]]; }
+
+const model = {};
+for (const p in D.parts) {
+  const P = D.parts[p];
+  model[p] = {x: Float64Array.from(P.poly.map(q => q[0])), y: Float64Array.from(P.poly.map(q => q[1])), s: P.s};
+}
+function nearest(p, x, y) {
+  const M = model[p]; let best = 1e9, bi = 0;
+  for (let i = 0; i < M.x.length; i++) { const dx = M.x[i] - x, dy = M.y[i] - y, d = dx * dx + dy * dy; if (d < best) { best = d; bi = i; } }
+  return [Math.sqrt(best), bi];
+}
+function median(a) { if (!a.length) return NaN; const b = a.slice().sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; }
+function fitPts(p, k) { return D.parts[p].photos[k].edges.filter(e => e[4] === 0 || e[4] === 1); }
+function residual(p, k) {
+  const s = state[p][k], d = [];
+  for (const e of fitPts(p, k)) { const q = toModel(s, e[0], e[1]); d.push(nearest(p, q[0], q[1])[0]); }
+  return 1000 * median(d);
+}
+function icp(p, k, withScale) {
+  const s = state[p][k], pts = fitPts(p, k);
+  if (pts.length < 20) return;
+  pushUndo();
+  for (let it = 0; it < 25; it++) {
+    const sc = s.scale_um_px / 1000, f = s.flip;
+    const loc = pts.map(e => [sc * f * e[0], -sc * e[1]]);
+    const c = Math.cos(s.theta_rad), n = Math.sin(s.theta_rad);
+    const pairs = [], ds = [];
+    for (const L of loc) {
+      const x = c * L[0] - n * L[1] + s.t[0], y = n * L[0] + c * L[1] + s.t[1];
+      const [d, i] = nearest(p, x, y); ds.push(d); pairs.push([L, i, d]);
+    }
+    const lim = Math.max(3 * median(ds), 0.01);
+    const use = pairs.filter(q => q[2] < lim);
+    if (use.length < 10) break;
+    let mpx = 0, mpy = 0, mqx = 0, mqy = 0;
+    for (const [L, i] of use) { mpx += L[0]; mpy += L[1]; mqx += model[p].x[i]; mqy += model[p].y[i]; }
+    mpx /= use.length; mpy /= use.length; mqx /= use.length; mqy /= use.length;
+    let sxx = 0, sxy = 0, pp = 0;
+    for (const [L, i] of use) {
+      const ax = L[0] - mpx, ay = L[1] - mpy, bx = model[p].x[i] - mqx, by = model[p].y[i] - mqy;
+      sxx += ax * bx + ay * by; sxy += ax * by - ay * bx; pp += ax * ax + ay * ay;
+    }
+    const th = Math.atan2(sxy, sxx), ct = Math.cos(th), st = Math.sin(th);
+    let kf = 1;
+    if (withScale) kf = (ct * sxx + st * sxy) / pp;
+    s.theta_rad = th; s.scale_um_px *= kf;
+    s.t = [mqx - kf * (ct * mpx - st * mpy), mqy - kf * (st * mpx + ct * mpy)];
+  }
+  changed();
+}
+
+// ---------- drawing ----------
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); draw();
+}
+function fitView(bounds) {
+  const r = cv.getBoundingClientRect();
+  const [x0, y0, x1, y1] = bounds;
+  view.z = 0.9 * Math.min(r.width / (x1 - x0), r.height / (y1 - y0));
+  view.ox = r.width / 2 - view.z * (x0 + x1) / 2; view.oy = r.height / 2 + view.z * (y0 + y1) / 2;
+  draw();
+}
+function modelBounds() { const M = model[part]; return [Math.min(...M.x) - 0.6, Math.min(...M.y) - 0.6, Math.max(...M.x) + 0.6, Math.max(...M.y) + 0.6]; }
+function photoBounds(s) {
+  const c = [[0, 0], [W, 0], [W, H], [0, H]].map(q => toModel(s, q[0], q[1]));
+  return [Math.min(...c.map(q => q[0])), Math.min(...c.map(q => q[1])), Math.max(...c.map(q => q[0])), Math.max(...c.map(q => q[1]))];
+}
+let raf = 0;
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+function render() {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#1b1b1b"; ctx.fillRect(0, 0, cv.width, cv.height);
+  const st = state[part];
+  const order = st.map((s, k) => k).filter(k => k !== sel).concat([sel]);
+  ctx.imageSmoothingEnabled = !$("pix").checked;
+  for (const k of order) {
+    const s = st[k];
+    if (!s.vis || ($("solo").checked && k !== sel)) continue;
+    const im = imgs[part][k];
+    if (!im.complete || !im.naturalWidth) continue;
+    const m = pm(s), z = view.z;
+    ctx.globalAlpha = s.alpha;
+    ctx.setTransform(dpr * z * m.A, dpr * -z * m.C, dpr * z * m.B, dpr * -z * m.Dd, dpr * (view.ox + z * m.tx), dpr * (view.oy - z * m.ty));
+    ctx.drawImage(im, 0, 0);
+  }
+  ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // selected photo outline
+  const ss = st[sel];
+  if (ss) {
+    ctx.strokeStyle = "#4fb3ff"; ctx.lineWidth = 1; ctx.beginPath();
+    [[0, 0], [W, 0], [W, H], [0, H], [0, 0]].forEach((q, i) => { const [x, y] = toModel(ss, q[0], q[1]); const [X, Y] = toScreen(x, y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.stroke();
+  }
+  // model contour
+  const M = model[part];
+  if ($("showModel").checked) {
+    ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i < M.x.length; i++) { const [X, Y] = toScreen(M.x[i], M.y[i]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+    ctx.stroke();
+  }
+  if ($("showS").checked) {
+    ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#ffd23f"; ctx.font = "11px Arial";
+    const L = D.parts[part].L;
+    for (let sv = 0; sv <= L; sv += 1) {
+      let i = 0; while (i < M.s.length - 1 && M.s[i] < sv) i++;
+      const j = Math.min(i + 1, M.x.length - 1), h = Math.max(i - 1, 0);
+      let tx = M.x[j] - M.x[h], ty = M.y[j] - M.y[h]; const n = Math.hypot(tx, ty) || 1; tx /= n; ty /= n;
+      const [X, Y] = toScreen(M.x[i], M.y[i]);
+      const nx = ty, ny = tx; // screen normal (y flipped)
+      ctx.beginPath(); ctx.moveTo(X - 5 * nx, Y - 5 * ny); ctx.lineTo(X + 5 * nx, Y + 5 * ny); ctx.stroke();
+      if (sv % 2 === 0) ctx.fillText(sv.toFixed(0), X + 9 * nx - 4, Y + 9 * ny + 4);
+    }
+    const sa = D.parts[part].s_arc_end; let i = 0; while (i < M.s.length - 1 && M.s[i] < sa) i++;
+    const [X, Y] = toScreen(M.x[i], M.y[i]); ctx.beginPath(); ctx.arc(X, Y, 4, 0, 2 * Math.PI); ctx.stroke();
+  }
+  const ptsOf = $("allPts").checked ? st.map((s, k) => k).filter(k => st[k].vis) : [sel];
+  for (const k of ptsOf) {
+    const s = st[k], E = D.parts[part].photos[k].edges;
+    if ($("showEdge").checked) { ctx.fillStyle = "#3ddc84"; for (const e of E) { if (e[4] === 3) continue; const [x, y] = toModel(s, e[0], e[1]); const [X, Y] = toScreen(x, y); ctx.fillRect(X - 1.2, Y - 1.2, 2.4, 2.4); } }
+    if ($("showWall").checked) { ctx.fillStyle = "#ff4d4d"; for (const e of E) { if (e[4] === 3) continue; const [x, y] = toModel(s, e[2], e[3]); const [X, Y] = toScreen(x, y); ctx.fillRect(X - 1.2, Y - 1.2, 2.4, 2.4); } }
+  }
+}
+
+// ---------- UI ----------
+function buildList() {
+  const st = state[part], tb = $("list");
+  tb.innerHTML = "<tr><td>사용</td><td>보기</td><td>사진</td><td class='res'>오차 (µm)</td></tr>";
+  st.forEach((s, k) => {
+    const tr = document.createElement("tr");
+    tr.className = (k === sel ? "sel " : "") + (s.use ? "" : "excl");
+    const r = residual(part, k);
+    tr.innerHTML = `<td><input type="checkbox" ${s.use ? "checked" : ""} data-k="${k}" class="use"></td>` +
+      `<td><input type="checkbox" ${s.vis ? "checked" : ""} data-k="${k}" class="vis"></td>` +
+      `<td class="nm" data-k="${k}">${s.file.replace("WIN_20261113_", "").replace("_Pro", "").replace(".jpg", "")}${s.flip < 0 ? " (뒤집음)" : ""}</td>` +
+      `<td class="res ${r > 20 ? "bad" : "ok"}">${isFinite(r) ? r.toFixed(1) : "-"}</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll(".use").forEach(el => el.onchange = () => { pushUndo(); state[part][+el.dataset.k].use = el.checked; changed(); });
+  tb.querySelectorAll(".vis").forEach(el => el.onchange = () => { state[part][+el.dataset.k].vis = el.checked; changed(); });
+  tb.querySelectorAll(".nm").forEach(el => el.onclick = () => { sel = +el.dataset.k; refresh(); });
+}
+function refresh() {
+  const s = state[part][sel];
+  $("selname").textContent = s ? s.file : "-";
+  if (s) {
+    $("alpha").value = s.alpha; $("sc").value = s.scale_um_px.toFixed(4);
+    $("th").value = (s.theta_rad * 180 / Math.PI).toFixed(3); $("tx").value = s.t[0].toFixed(4); $("ty").value = s.t[1].toFixed(4);
+    $("flip").checked = s.flip < 0;
+  }
+  buildList(); draw();
+}
+function changed() { persist(); refresh(); }
+function pushUndo() { undo.push(JSON.stringify({part, st: state[part]})); if (undo.length > 200) undo.shift(); }
+function doUndo() { const u = undo.pop(); if (!u) return; const o = JSON.parse(u); state[o.part] = o.st; part = o.part; $("part").value = part; changed(); }
+
+function loadImages(p) {
+  if (imgs[p]) return;
+  imgs[p] = D.parts[p].photos.map(ph => { const im = new Image(); im.onload = draw; im.onerror = () => console.warn("image not found", ph.src); im.src = encodeURI(ph.src); return im; });
+}
+function setPart(p) { part = p; sel = 0; loadImages(p); refresh(); fitView(modelBounds()); }
+
+function bindNum(id, fn) { $(id).onchange = () => { const v = parseFloat($(id).value); if (!isFinite(v)) return; pushUndo(); fn(state[part][sel], v); changed(); }; }
+bindNum("sc", (s, v) => keepCentre(s, () => { s.scale_um_px = v; }));
+bindNum("th", (s, v) => keepCentre(s, () => { s.theta_rad = v * Math.PI / 180; }));
+bindNum("tx", (s, v) => { s.t[0] = v; });
+bindNum("ty", (s, v) => { s.t[1] = v; });
+$("alpha").oninput = () => { state[part][sel].alpha = +$("alpha").value; persist(); draw(); };
+$("flip").onchange = () => { pushUndo(); const s = state[part][sel]; keepCentre(s, () => { s.flip = $("flip").checked ? -1 : 1; }); changed(); };
+$("icp").onclick = () => icp(part, sel, false);
+$("icps").onclick = () => icp(part, sel, true);
+$("reset").onclick = () => { pushUndo(); const a = autoOf(D.parts[part].photos[sel]); const s = state[part][sel]; Object.assign(s, {scale_um_px: a.scale_um_px, theta_rad: a.theta_rad, t: a.t, flip: 1}); changed(); };
+["showModel", "showEdge", "showWall", "allPts", "showS", "solo", "pix"].forEach(id => $(id).onchange = draw);
+$("fit").onclick = () => fitView(modelBounds());
+$("fitSel").onclick = () => { const b = photoBounds(state[part][sel]); fitView([b[0] - 0.2, b[1] - 0.2, b[2] + 0.2, b[3] + 0.2]); };
+$("save").onclick = () => {
+  const blob = new Blob([JSON.stringify(exportObj(), null, 1)], {type: "application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "placement_manual.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("load").onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  f.text().then(t => { pushUndo(); applyLoaded(JSON.parse(t)); changed(); }).catch(e => alert("불러오기 실패: " + e));
+};
+$("clearLocal").onclick = () => { try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ } initState(); refresh(); };
+
+// mouse
+let drag = null, space = false;
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
+  if (e.button === 1 || e.button === 2 || space) { drag = {mode: "pan", X, Y, ox: view.ox, oy: view.oy}; return; }
+  const s = state[part][sel]; if (!s) return;
+  pushUndo();
+  if (e.shiftKey) {
+    const c = toScreen(...toModel(s, UC, VC));
+    drag = {mode: "rot", a0: Math.atan2(Y - c[1], X - c[0]), th0: s.theta_rad, c};
+  } else drag = {mode: "move", X, Y, t0: s.t.slice()};
+});
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
+  const [x, y] = toWorld(X, Y); const [d, i] = nearest(part, x, y);
+  $("status").textContent = `x ${x.toFixed(3)} mm, y ${y.toFixed(3)} mm · 가장 가까운 윤곽 s ${model[part].s[i].toFixed(2)} mm (거리 ${(1000 * d).toFixed(0)} µm) · 확대 ${(view.z / 1000).toFixed(3)} 화면px/µm`;
+  if (!drag) return;
+  const s = state[part][sel];
+  if (drag.mode === "pan") { view.ox = drag.ox + X - drag.X; view.oy = drag.oy + Y - drag.Y; draw(); }
+  else if (drag.mode === "move") { s.t = [drag.t0[0] + (X - drag.X) / view.z, drag.t0[1] - (Y - drag.Y) / view.z]; draw(); }
+  else if (drag.mode === "rot") { const a = Math.atan2(Y - drag.c[1], X - drag.c[0]); keepCentre(s, () => { s.theta_rad = drag.th0 - (a - drag.a0); }); draw(); }
+});
+cv.addEventListener("pointerup", () => { if (drag && drag.mode !== "pan") changed(); drag = null; });
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
+  const k = Math.pow(1.0015, -e.deltaY), [x, y] = toWorld(X, Y);
+  view.z *= k; view.ox = X - view.z * x; view.oy = Y + view.z * y; draw();
+}, {passive: false});
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "range") return;
+  if (e.code === "Space") { space = true; e.preventDefault(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { doUndo(); e.preventDefault(); return; }
+  const s = state[part][sel]; if (!s) return;
+  const big = e.shiftKey, step = big ? 0.010 : 0.001;
+  const act = {
+    ArrowLeft: () => { s.t[0] -= step; }, ArrowRight: () => { s.t[0] += step; },
+    ArrowUp: () => { s.t[1] += step; }, ArrowDown: () => { s.t[1] -= step; },
+    KeyQ: () => keepCentre(s, () => { s.theta_rad += (big ? 0.5 : 0.05) * Math.PI / 180; }),
+    KeyE: () => keepCentre(s, () => { s.theta_rad -= (big ? 0.5 : 0.05) * Math.PI / 180; }),
+    KeyZ: () => keepCentre(s, () => { s.scale_um_px *= big ? 0.99 : 0.999; }),
+    KeyX: () => keepCentre(s, () => { s.scale_um_px *= big ? 1.01 : 1.001; }),
+    KeyF: () => keepCentre(s, () => { s.flip = -s.flip; }),
+    KeyH: () => { s.vis = !s.vis; },
+    BracketLeft: () => { sel = (sel + state[part].length - 1) % state[part].length; },
+    BracketRight: () => { sel = (sel + 1) % state[part].length; },
+  }[e.code];
+  if (act) { e.preventDefault(); if (!["BracketLeft", "BracketRight", "KeyH"].includes(e.code)) pushUndo(); act(); changed(); }
+});
+window.addEventListener("keyup", e => { if (e.code === "Space") space = false; });
+window.addEventListener("resize", resize);
+
+// start
+for (const p in D.parts) { const o = document.createElement("option"); o.value = p; o.textContent = p === "Bush_suc" ? "흡입 부시 (Bush_suc)" : p === "Bush_dis" ? "토출 부시 (Bush_dis)" : p; $("part").appendChild(o); }
+$("part").onchange = () => setPart($("part").value);
+$("gen").textContent = `데이터 생성 ${D.generated} (scripts/make_align_tool_data.py)`;
+initState();
+resize();
+setPart(part);
+</script>
+</body>
+</html>

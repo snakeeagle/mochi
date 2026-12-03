@@ -3,8 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from mochi.kinematics import MM, RotaryGeometry
-from mochi.rotor_profile import MouthGeometry, rotor_contour
+from mochi.common.geometry import MM, MouthGeometry, RotaryGeometry, rotor_contour
 
 FULL_TURN = 2.0 * math.pi
 

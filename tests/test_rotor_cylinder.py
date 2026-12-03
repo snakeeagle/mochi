@@ -5,9 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from mochi.chambers import build_cycle_trace
-from mochi.kinematics import RotaryGeometry
-from mochi.rotor_cylinder import (
+from mochi.common.chamber import build_cycle_trace
+from mochi.common.contact import (
     ROTOR_CYLINDER_FRICTION_COEFF,
     contact_normal_force_n,
     contact_sliding_speed_m_s,
@@ -18,6 +17,7 @@ from mochi.rotor_cylinder import (
     mixed_ehl_friction_power_w,
     rotor_cylinder_friction_power_w,
 )
+from mochi.common.geometry import RotaryGeometry
 
 
 @pytest.fixture(scope="module")

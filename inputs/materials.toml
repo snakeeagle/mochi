@@ -1,0 +1,22 @@
+# 재질별 탄성계수 E, 푸아송비 ν, 밀도 ρ. 부품과 재질의 연결은 parts.toml, 접촉 짝은 contact.toml.
+
+[SKD11]
+youngs_modulus_pa = 210.0e9
+poisson = 0.30
+density_kg_m3 = 7700.0
+source = "Uddeholm Sverker 21 (AISI D2) 데이터시트; 재질 확인 사용자 2026-11-26"
+
+[SKH51]
+youngs_modulus_pa = 207.0e9   # 자료 범위 200–207 GPa
+poisson = 0.29
+density_kg_m3 = 8130.0        # M2 계열 8120–8140 의 가운데
+source = "SB Specialty Metals / MakeItFrom (AISI M2); 재질 확인 사용자 2026-11-26"
+
+[STS440C]
+youngs_modulus_pa = 200.0e9
+poisson = 0.28
+source = "Upmet / MakeItFrom; 실린더·베인 재질 확인 사용자 2026-11-26"
+
+[CAD_DEFAULT]
+density_kg_m3 = 7850.0
+source = "CAD 기본 재질(강) 밀도. CAD 질량·관성은 이 밀도로 계산된 값이다"

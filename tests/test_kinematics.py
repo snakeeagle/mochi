@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from mochi.kinematics import (
+from mochi.common.geometry import (
     MM,
     RotaryGeometry,
     distance,
@@ -20,8 +20,8 @@ def test_supplied_geometry_uses_radial_difference_as_eccentricity() -> None:
     assert geometry.eccentricity_m == pytest.approx(geometry.radial_clearance_m)
     assert geometry.speed_rpm == pytest.approx(1800.0)
     assert geometry.cutout_offset_m == pytest.approx(25.0 * MM)
-    assert geometry.cutout_radius_m == pytest.approx(8.0 * MM)
-    assert geometry.vane_width_m == pytest.approx(8.0 * MM)
+    assert geometry.cutout_radius_m == pytest.approx(0.5 * 16.001 * MM)  # drawing
+    assert geometry.vane_width_m == pytest.approx(7.998 * MM)
     assert geometry.vane_tip_distance_at_top_m == pytest.approx(9.0 * MM)
     assert geometry.cylinder_height_m == pytest.approx(21.0 * MM)
 

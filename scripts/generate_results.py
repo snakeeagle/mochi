@@ -9,11 +9,11 @@ Two figures are produced:
 
 * ``chamber_pressures_vs_crank.png`` -- suction and compression chamber
   pressures over one revolution from the port-timed, true-geometry-volume
-  rule (:func:`mochi.chambers.port_timed_pressures`, PHYSICS.md section 3.4),
+  rule (:func:`mochi.common.chamber.port_timed_pressures`, PHYSICS.md section 3.4),
   including the re-expansion and recompression phases the circular-rotor
   approximation cannot represent.
 * ``rotor_motion.gif`` -- the prescribed mechanism through one revolution in
-  its latest confirmed geometry: the asymmetric rotor mouth, the R2.1 mm
+  its latest confirmed geometry: the asymmetric rotor chamber-side opening, the R2.1 mm
   vane-root fillets, and both swing-bush pieces, with the same port-timed
   pressure trace tracked alongside.
 
@@ -33,6 +33,7 @@ Requires the plotting extra::
 from __future__ import annotations
 
 import argparse
+import sys
 from dataclasses import replace
 from math import atan2, cos, degrees, hypot, log, pi, radians, sin, sqrt
 from pathlib import Path
@@ -41,70 +42,83 @@ import matplotlib
 import numpy as np
 
 matplotlib.use("Agg")
+# The parallel models (leakage, reed valve, bearing load, thermo check) live outside the
+# coupled build, in archive/legacy_models/; their figures are still rendered from there.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "archive" / "legacy_models"))
 
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.patches import Arc, Rectangle, Wedge
+from mochi_legacy.bearing_load import mechanism_load, shaft_work_j
+from mochi_legacy.leakage import SUCTION_DENSITY_KG_M3, leaky_cycle
+from mochi_legacy.reed_valve import valved_cycle
+from mochi_legacy.thermo_check import isentropic_cross_check
 
-from mochi.arc_film import arc_film_force
-from mochi.bearing_load import mechanism_load, shaft_work_j
-from mochi.bush_film import (
+from mochi.common import frames as kin  # `frames` is a local name in several functions here
+from mochi.common.chamber import (
+    DISCHARGE_PORT_PRESSURE_PA,
+    DISCHARGE_VALVE_RISE_FRACTION,
+    RECESS_PRESSURE_PA,
+    SUCTION_PORT_PRESSURE_PA,
+    build_cycle_trace,
+    chamber_areas,
+    gas_load,
+    gas_torque_work_j,
+    indicated_work_j,
+    port_timed_pressures,
+    seal_over_half_angle_rad,
+    true_gas_load,
+    true_gas_torque_work_j,
+)
+from mochi.common.contact import (
+    DEFAULT_ASPERITY,
+    contact_normal_force_n,
+    rotor_cylinder_friction_power_w,
+)
+from mochi.common.films import (
     AXIAL_CLEARANCE_M,
     LUBRICANT_VISCOSITY_PA_S,
+    arc_film_force,
     curved_slide_velocity,
     film_state,
     film_thicknesses_m,
     flat_contact_length_m,
     flat_slide_velocity,
+    flat_slider_film,
     friction_power_cycle_w,
+    full_flat_contact_length_m,
 )
-from mochi.bush_outline import bush_piece_outline_mm as _bush_outline_mm
-from mochi.bush_outline import vane_outline_mm as _vane_outline_mm
-from mochi.chamber_volume import AxialBands, SwingBush, clearance_volume_m3
-from mochi.chambers import (
-    DISCHARGE_PORT_PRESSURE_PA,
-    DISCHARGE_VALVE_RISE_FRACTION,
-    SUCTION_PORT_PRESSURE_PA,
-    build_cycle_trace,
-    chamber_areas,
-    port_timed_pressures,
-    seal_over_half_angle_rad,
+from mochi.common.geometry import (
+    MM,
+    AxialBands,
+    RotaryGeometry,
+    SwingBush,
+    characteristic_angles,
+    clearance_volume_m3,
+    discharge_window,
+    port_open_area_m2,
+    port_position,
+    prescribed_state,
+    rotor_contour,
+    suction_window,
+    vane_fillet_geometry,
 )
-from mochi.gas_force import gas_load, gas_torque_work_j
-from mochi.indicated_work import indicated_work_j
-from mochi.journal_bearing import (
+from mochi.common.geometry import bush_piece_outline_mm as _bush_outline_mm
+from mochi.common.geometry import vane_outline_mm as _vane_outline_mm
+from mochi.common.journal import (
     JOURNAL_CLEARANCE_M,
     JOURNAL_LENGTH_M,
     JOURNAL_RADIUS_M,
+    eccentricity_cycle,
+    integrate_rotor_orbit,
     journal_relative_speed_rad_s,
+    short_bearing_force,
 )
-from mochi.kinematics import (
-    MM,
-    RotaryGeometry,
-    port_position,
-    prescribed_state,
-    vane_fillet_geometry,
-)
-from mochi.leakage import SUCTION_DENSITY_KG_M3, leaky_cycle
-from mochi.long_bearing import long_bearing_load
-from mochi.ocvirk_bearing import eccentricity_cycle, short_bearing_force
-from mochi.ports import (
-    characteristic_angles,
-    discharge_window,
-    port_open_area_m2,
-    suction_window,
-)
-from mochi.reed_valve import valved_cycle
-from mochi.reynolds_1d import solve_short_bearing_1d
-from mochi.rotor_bush_dynamics import integrate_rotor_bush_orbit
-from mochi.rotor_cylinder import contact_normal_force_n, rotor_cylinder_friction_power_w
-from mochi.rotor_dynamics import integrate_rotor_orbit
-from mochi.rotor_profile import rotor_contour
-from mochi.slider_film import flat_slider_film
-from mochi.tecplot import point_zone, write_dat
-from mochi.thermo_check import isentropic_cross_check
-from mochi.true_gas_force import true_gas_load, true_gas_torque_work_j
+from mochi.common.rigid_body import rotor_land_interval
+from mochi.common.verification import long_bearing_load, solve_short_bearing_1d
+from mochi.film9.dynamics import _MIN_FILM_M, integrate_rotor_bush_orbit, open_film_interval
+from mochi.film9.io import PRODUCTION, CaseSpec, point_zone, run_cases, write_dat
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 # Raw model data (Tecplot ASCII .dat) for research post-processing. The PNGs under
@@ -854,7 +868,7 @@ def _draw_dead_centre_panel(
         _fill_crescent_sector(ax, geometry, theta, half_deg, theta_deg, SUCTION_COLOR)
         _fill_crescent_sector(ax, geometry, theta, theta_deg, 360.0 - half_deg, COMPRESSION_COLOR)
 
-    orbit_x, orbit_y = ecc * sin(theta), ecc * cos(theta)
+    orbit_x, orbit_y = kin.crank_pin_position(ecc, theta)
     ax.add_patch(
         plt.Circle(
             (orbit_x, orbit_y),
@@ -970,7 +984,7 @@ def render_tdc_bdc_definition(geometry: RotaryGeometry, path: Path) -> None:
 
 
 # --------------------------------------------------------------------------
-# Figure 5: rotor-mouth lip detail (current asymmetric R1.5 / R1.0 lips)
+# Figure 5: rotor-chamber-side lip detail (current asymmetric R1.5 / R1.0 lips)
 # --------------------------------------------------------------------------
 
 # The default rotor_contour sampling: the inlet lip is [start] + 41-point R1.5
@@ -1172,7 +1186,7 @@ def render_dimensioned_side_section(geometry: RotaryGeometry, path: Path) -> Non
     """Axial side section at the vane centre plane (x = 0, theta = 0).
 
     Hatched end plates and cylinder walls, the gray rotor body with its 14.7
-    recess channel, the green 4 MPa(abs) sealed bands, the stepped vane
+    crank-side channel, the green 4 MPa(abs) sealed bands, the stepped vane
     (full 21 near the bore, then 2.4 ledges), a red-dashed detail callout and
     an inset detailing the 2.4 / 3.15 / 0.75 stack. All lengths in mm.
     """
@@ -1249,8 +1263,8 @@ def render_dimensioned_side_section(geometry: RotaryGeometry, path: Path) -> Non
         ax.plot([gx, gx], [y0, y1], color=GUIDE, lw=0.8, zorder=0)
 
     # ---- green sealed spaces (draw first) ------------------------------
-    solid(x_R, hh_tab, x_tip - x_R, hh - hh_tab, GREEN, z=1, edge="none")  # top recess
-    solid(x_R, -hh, x_tip - x_R, hh - hh_tab, GREEN, z=1, edge="none")  # bottom recess
+    solid(x_R, hh_tab, x_tip - x_R, hh - hh_tab, GREEN, z=1, edge="none")  # top crank-side channel
+    solid(x_R, -hh, x_tip - x_R, hh - hh_tab, GREEN, z=1, edge="none")  # bottom crank-side channel
     solid(x_tip, hh_tab, x_tabR - x_tip, clear, GREEN, z=1, edge="none")  # top clearance
     solid(x_tip, -hh_gap, x_tabR - x_tip, clear, GREEN, z=1, edge="none")  # bottom clearance
 
@@ -1388,7 +1402,7 @@ def render_dimensioned_side_section(geometry: RotaryGeometry, path: Path) -> Non
     for s in iax.spines.values():
         s.set_edgecolor("black")
         s.set_linewidth(1.2)
-    iax.set_title("상세 A — 턱 2.4 / 리세스 3.15 / 유격 0.75", color=RED, fontsize=13)
+    iax.set_title("상세 A — 턱 2.4 / 크랭크 쪽 채널 3.15 / 유격 0.75", color=RED, fontsize=13)
 
     def ihatch(x, y, w, h):
         iax.add_patch(
@@ -1404,7 +1418,7 @@ def render_dimensioned_side_section(geometry: RotaryGeometry, path: Path) -> Non
             )
         )
 
-    # green recess + clearance
+    # green crank side + clearance
     iax.add_patch(
         Rectangle(
             (x_R, hh_tab), x_tip - x_R, hh - hh_tab, facecolor=GREEN, edgecolor="none", zorder=1
@@ -1476,15 +1490,15 @@ def render_stepped_vane_structure(geometry: RotaryGeometry, path: Path) -> None:
 
     The left panel is a schematic axial section through the vane centre plane
     (x = 0): hatched end plates and cylinder, the full-thickness rotor and its
-    14.7 mm thin channel, the 3.15 mm 4 MPa recess pockets (green), and the
+    14.7 mm thin channel, the 3.15 mm 4 MPa crank-side pockets (green), and the
     2.4 mm vane ledges. The right panel is the true top-view geometry -- rotor
     contour, both swing-bush pieces, the dark stepped vane, the dotted
-    ledge-only zone, and the 8*sqrt(2) = 11.31 mm recess channel.
+    ledge-only zone, and the 8*sqrt(2) = 11.31 mm crank-side channel.
     """
 
     _use_korean_font()
 
-    seal_color = "#86c28a"  # 4 MPa sealed recess pockets
+    seal_color = "#86c28a"  # 4 MPa sealed crank-side pockets
     thin_color = "#c0c0c0"  # thin rotor core (박육부)
     plate_face = "#eef0f3"  # hatched-plate fill
     dim_color = "#2c3e50"  # dimension arrows
@@ -1496,7 +1510,7 @@ def render_stepped_vane_structure(geometry: RotaryGeometry, path: Path) -> None:
     full_depth = bands.full_vane_depth_m / MM
     ledge = bands.ledge_thickness_m / MM
     core_half = 0.5 * 14.7  # thin-rotor core half-height (14.7 mm channel)
-    recess_h = half_h - core_half  # 3.15 mm 4 MPa recess per side
+    recess_h = half_h - core_half  # 3.15 mm 4 MPa crank side per side
 
     fig = plt.figure(figsize=(16.4, 8.7), dpi=145)
     fig.suptitle(
@@ -1639,7 +1653,7 @@ def render_stepped_vane_structure(geometry: RotaryGeometry, path: Path) -> None:
     )
     axL.annotate(
         "상·하 2.4 mm 턱 구간(15.4~25 mm):\n"
-        "로터 박육부(14.7)의 리세스(3.15/측)\n"
+        "로터 박육부(14.7)의 크랭크 쪽(3.15/측)\n"
         "속을 지남 → 편측 유격 0.75 mm",
         xy=(Y_R + 6, -half_h + recess_h + 0.2),
         xytext=(-48, -24.0),
@@ -1797,7 +1811,7 @@ def render_dimensioned_top_view(geometry: RotaryGeometry, path: Path) -> None:
     """Dimensioned top view at crank angle 0 (mm), current asymmetric geometry.
 
     Reconstructs the legacy ``dimensioned_top_view`` figure straight from the
-    live model: bore + rotor OD circles, the ``rotor_contour`` mouth, both swing
+    live model: bore + rotor OD circles, the ``rotor_contour`` chamber-side opening, both swing
     bush pieces, the dark vane, the thin-wall 14.7 channel, and the full set of
     dimensions, port ticks, and the current lip / swing-bush spec block.
     """
@@ -1873,7 +1887,7 @@ def render_dimensioned_top_view(geometry: RotaryGeometry, path: Path) -> None:
     vane_x, vane_y = _vane_outline_mm(geometry, state.vane_tip_m[1])
     ax.fill(vane_x, vane_y, facecolor=VANE_COLOR, edgecolor="black", linewidth=1.2, zorder=4)
 
-    # Bore + rotor OD outline (two black circles) and the asymmetric mouth.
+    # Bore + rotor OD outline (two black circles) and the asymmetric chamber-side opening.
     ax.add_patch(
         plt.Circle(
             (0.0, 0.0), bore_mm, facecolor="none", edgecolor="black", linewidth=2.4, zorder=5
@@ -2012,7 +2026,7 @@ def render_dimensioned_top_view(geometry: RotaryGeometry, path: Path) -> None:
             zorder=6,
         )
 
-    # Mouth lip angle callouts: outlet/OUT 13 deg (blue), inlet/IN 13.4 deg (red).
+    # Chamber-side lip angle callouts: outlet/OUT 13 deg (blue), inlet/IN 13.4 deg (red).
     ax.plot([6.5, 12.5], [19.0, 31.5], color=RED, lw=1.0, linestyle=(0, (2, 2)), zorder=6)
     ax.plot([-6.5, -12.5], [19.0, 31.5], color=RED, lw=1.0, linestyle=(0, (2, 2)), zorder=6)
     ax.text(9.5, 17.3, "13.4°", color=RED, fontsize=10.5, ha="center", va="center", zorder=7)
@@ -2223,7 +2237,7 @@ def render_bush_placement_clearances(geometry: RotaryGeometry, path: Path) -> No
         color=green,
     )
     note(
-        "포획: 조각 두께 3.980 > 마우스 개구 2.573\n(홈 원 위 베인면~립 블렌드점 거리)\n"
+        "포획: 조각 두께 3.980 > 챔버 쪽 개구 2.573\n(홈 원 위 베인면~립 블렌드점 거리)\n"
         "→ 빠져나갈 수 없음 (각도 여유는 최대 기울기서 1.07°)",
         xy=(groove_x + 6.0, groove_y + 5.0),
         xytext=(0.58, 0.74),
@@ -2981,9 +2995,9 @@ def render_geometry_master(geometry: RotaryGeometry, path: Path) -> None:
     """Five-panel master plate of the confirmed rotary-compressor geometry.
 
     Panels: (1) top view at theta=0, (2) axial section on the vane centre
-    plane, (3) inlet-lip G1 chain, (4) ledge/recess axial clearance, and
+    plane, (3) inlet-lip G1 chain, (4) ledge/crank side axial clearance, and
     (5) one swing-bush piece detail, over two summary lines of key numbers.
-    Panels (1) and (3) are drawn from the live ``rotor_contour`` so the mouth
+    Panels (1) and (3) are drawn from the live ``rotor_contour`` so the chamber-side opening
     is whatever the profile currently builds.
     """
 
@@ -3318,7 +3332,7 @@ def render_geometry_master(geometry: RotaryGeometry, path: Path) -> None:
     ax3.plot([p[0] for p in arc], [p[1] for p in arc], color=RED, linewidth=2.6)
     ax3.plot([p[0] for p in straight], [p[1] for p in straight], color="black", linewidth=2.6)
     ax3.plot([p[0] for p in blend], [p[1] for p in blend], color=GREEN, linewidth=2.6)
-    # Rest of the mouth (down the groove and back) faint for context.
+    # Rest of the chamber-side opening (down the groove and back) faint for context.
     ax3.plot(
         [p[0] for p in mouth[inlet_lip_len - 1 :]],
         [p[1] for p in mouth[inlet_lip_len - 1 :]],
@@ -3396,14 +3410,14 @@ def render_geometry_master(geometry: RotaryGeometry, path: Path) -> None:
     )
 
     # ------------------------------------------------------------------
-    # (4) Ledge / recess axial clearance
+    # (4) Ledge / crank side axial clearance
     # ------------------------------------------------------------------
     ax4 = fig.add_axes([0.355, 0.10, 0.29, 0.35])
     ax4.set_aspect("equal")
     ax4.set_xlim(-1, 25)
     ax4.set_ylim(-1, 13)
     ax4.axis("off")
-    ax4.set_title("④ 턱-리세스 유격 (축방향 상세)", fontsize=13)
+    ax4.set_title("④ 턱-크랭크 쪽 채널 유격 (축방향 상세)", fontsize=13)
 
     # Top end plate with a 2.4 ledge (턱) stepping down over the vane.
     ax4.add_patch(
@@ -3416,7 +3430,7 @@ def render_geometry_master(geometry: RotaryGeometry, path: Path) -> None:
             (8, 6.6), 12, 2.4, facecolor=HATCH_FC, edgecolor="black", hatch="////", linewidth=1.0
         )
     )  # 2.4 ledge
-    # Green sealed L-band over the recess (3.15 deep, above the rotor thin part).
+    # Green sealed L-band over the crank side (3.15 deep, above the rotor thin part).
     ax4.add_patch(Rectangle((0, 3.45), 20, 3.15, facecolor=SEAL, edgecolor="none"))
     ax4.add_patch(Rectangle((0, 3.45), 8, 5.55, facecolor=SEAL, edgecolor="none"))
     # Rotor thin part (박육부) below.
@@ -3518,7 +3532,7 @@ def render_geometry_master(geometry: RotaryGeometry, path: Path) -> None:
         0.055,
         "실린더 Ø77 · 로터 Ø68 · 편심 4.5 · 원형 홈 Ø16 (L = 25) · "
         "베인 폭 8 (전체두께 보어~15.4, 팁 25.0, 턱 2.4×2 → 빈틈 16.2) · "
-        "로터 박육 14.7 (리세스 3.15/측, 채널 폭 8√2 = 11.31) · 축 높이 21 · 포트 ±30°",
+        "로터 박육 14.7 (크랭크 쪽 채널 3.15/측, 채널 폭 8√2 = 11.31) · 축 높이 21 · 포트 ±30°",
         ha="center",
         va="center",
         fontsize=11,
@@ -3710,7 +3724,7 @@ def render_chamber_case2_gap(geometry: RotaryGeometry, path: Path) -> None:
         for a0, a1, color in fills:
             _fill_crescent_sector(ax, geom, theta, a0, a1, color)
 
-        orbit_x, orbit_y = ecc * sin(theta), ecc * cos(theta)
+        orbit_x, orbit_y = kin.crank_pin_position(ecc, theta)
         ax.add_patch(
             plt.Circle(
                 (orbit_x, orbit_y),
@@ -4027,10 +4041,10 @@ def render_bush_film_pressure(curve: PressureCurve, path: Path) -> None:
             linewidth=2.0,
             label=label,
         )
-    ax.set_xlabel("막 위치 x (mm, 챔버단 → 리세스단)")
+    ax.set_xlabel("막 위치 x (mm, 챔버단 → 크랭크 쪽 끝)")
     ax.set_ylabel("막 압력 p (MPa)")
     ax.set_title(
-        f"스윙 부시 막 압력 분포 (θ = {theta_rep_deg:.0f}°) — 리세스 4 MPa 선형 (§3.6)",
+        f"스윙 부시 막 압력 분포 (θ = {theta_rep_deg:.0f}°) — 크랭크 쪽 압력 4 MPa 선형 (§3.6)",
         fontsize=10,
         color="none",
     )
@@ -4132,7 +4146,7 @@ def _gas_force_sweep(curve: PressureCurve):
 
 
 def _true_gas_force_sweep(curve: PressureCurve):
-    """Return (angles_deg, loads) of the mouth-aware true-geometry gas load.
+    """Return (angles_deg, loads) of the chamber-side opening-aware true-geometry gas load.
 
     Inset an extra half-degree past seal-over so the virtual-work torque's
     central difference never straddles the merge window (where it spikes).
@@ -4141,7 +4155,7 @@ def _true_gas_force_sweep(curve: PressureCurve):
     geometry = curve.geometry
     half_deg = degrees(seal_over_half_angle_rad(geometry)) + 0.5
     angles_deg = [half_deg + (360.0 - 2.0 * half_deg) * i / 400 for i in range(401)]
-    loads = [true_gas_load(geometry, radians(d), trace=curve.trace) for d in angles_deg]
+    loads = [true_gas_load(geometry, radians(d), trace=curve.trace, recess_pressure_pa=RECESS_PRESSURE_PA, land_mode="linear") for d in angles_deg]
     return angles_deg, loads
 
 
@@ -4232,7 +4246,7 @@ def render_gas_force_magnitude(curve: PressureCurve, path: Path) -> None:
 
 
 def render_gas_force_magnitude_true(curve: PressureCurve, path: Path) -> None:
-    """Mouth-aware true-geometry gas-force magnitude alone (PHYSICS.md 4.5)."""
+    """Chamber-side opening-aware true-geometry gas-force magnitude alone (PHYSICS.md 4.5)."""
 
     _plot_force_magnitude(curve, path, mode="true")
 
@@ -4301,7 +4315,7 @@ def _draw_gas_torque(curve: PressureCurve, path: Path, *, mode: str, write_txt: 
         "않으며, 실링(seal-over) 구간은 적분에서 제외한다.\n\n"
         "두 기준 (같은 압력, 다른 형상):\n"
         "  · 참 형상 (가상일)  T = -(p_c dV_c/dθ + p_s dV_s/dθ)\n"
-        "      로터 마우스 캐비티까지 포함한 실제 체적 기준. 부시에 한 일도\n"
+        "      로터 챔버 쪽 캐비티까지 포함한 실제 체적 기준. 부시에 한 일도\n"
         "      포함되므로 O_r x F 로는 재구성되지 않아 가상일로 정의한다.\n"
         "  · 원판 (폐형식)     T = O_r x F\n"
         "      로터 OD 원판 근사. 합력이 O_r 를 지나 모멘트가 닫힌 형태.\n\n"
@@ -4309,7 +4323,7 @@ def _draw_gas_torque(curve: PressureCurve, path: Path, *, mode: str, write_txt: 
         f"  참 형상  ∮ T dθ = {true_work.torque_work_j:.2f} J -> {true_work.power_w:.0f} W"
         f"  (= 지시 동력 {true_work.indicated_power_w:.0f} W, §3.5)\n"
         f"  원판     ∮ T dθ = {cross.torque_work_j:.2f} J -> {cross.power_w:.0f} W\n\n"
-        "차이(약 3%, 715->738 W)는 원판이 버리는 로터 마우스 캐비티\n"
+        "차이(약 3%, 715->738 W)는 원판이 버리는 로터 챔버 쪽 캐비티\n"
         "체적에서 온다. 참 형상 토크가 지시 일과 정확히 일치한다.\n"
     )
     path.with_suffix(".txt").write_text(notes, encoding="utf-8")
@@ -4322,7 +4336,7 @@ def render_gas_torque(curve: PressureCurve, path: Path) -> None:
 
 
 def render_gas_torque_true(curve: PressureCurve, path: Path) -> None:
-    """Mouth-aware true-geometry gas torque alone (virtual work; PHYSICS.md 4.5)."""
+    """Chamber-side opening-aware true-geometry gas torque alone (virtual work; PHYSICS.md 4.5)."""
 
     _draw_gas_torque(curve, path, mode="true", write_txt=False)
 
@@ -4353,7 +4367,7 @@ def _draw_journal_polar(
 ) -> None:
     """Polar crank-pin bearing-load diagram R_j(theta) = -F_gas (PHYSICS.md 4.6).
 
-    ``main`` selects the coloured locus (``"true"`` mouth-aware or ``"circular"``
+    ``main`` selects the coloured locus (``"true"`` chamber-side opening-aware or ``"circular"``
     closed form); ``overlay_other`` dots the other model behind it for comparison.
     """
 
@@ -4475,7 +4489,7 @@ def _draw_journal_polar(
         "  방향 판독용 기준각. 곡선을 따라가며 위치를 가늠하는 눈금.\n"
         "  0°는 씰오버 구간이라 실제 점이 없어 곡선 시작점(θ≈6°)에 표시(θ≈0°).\n\n"
         "점선 곡선\n"
-        "  원판 폐형식(로터 마우스 무시)의 R_j. 참 형상(색점) 하중이 마우스\n"
+        "  원판 폐형식(로터 챔버 쪽 개구 무시)의 R_j. 참 형상(색점) 하중이 챔버 쪽\n"
         "  캐비티 효과로 그 안쪽 ~20% 로 줄어든다(§4.5).\n\n"
         "참고: 씰오버 구간(|θ| < 약 6°)은 두 챔버가 합쳐져 제외 —\n"
         "곡선이 원점 근처에서 끊긴 이유.\n\n"
@@ -4495,7 +4509,7 @@ def render_journal_load_polar(curve: PressureCurve, path: Path) -> None:
 
 
 def render_journal_load_polar_true(curve: PressureCurve, path: Path) -> None:
-    """Mouth-aware true-geometry bearing-load locus alone (PHYSICS.md 4.6)."""
+    """Chamber-side opening-aware true-geometry bearing-load locus alone (PHYSICS.md 4.6)."""
 
     _draw_journal_polar(curve, path, main="true", overlay_other=False, write_txt=False)
 
@@ -4510,7 +4524,7 @@ def _draw_drive_torque(curve: PressureCurve, path: Path, *, basis: str) -> None:
     """Drive torque vs indicated torque with the shaft-power balance (PHYSICS.md 4.6/4.7).
 
     ``basis`` picks the plotted gas torque: ``"circular"`` (closed form, 715 W) or
-    ``"true"`` (mouth-aware virtual-work torque, 738 W). Friction is the same for
+    ``"true"`` (chamber-side opening-aware virtual-work torque, 738 W). Friction is the same for
     both (velocity-driven bush + load-independent Petroff journal), so only the
     ``T_gas``/``T_drive`` curves shift between the two.
     """
@@ -4582,7 +4596,7 @@ def _draw_drive_torque(curve: PressureCurve, path: Path, *, basis: str) -> None:
 
 
 def render_drive_torque(curve: PressureCurve, path: Path) -> None:
-    """Drive torque on the mouth-aware true gas torque (headline, PHYSICS.md 4.6/4.7)."""
+    """Drive torque on the true gas torque with the chamber-side opening (PHYSICS.md 4.6/4.7)."""
 
     _draw_drive_torque(curve, path, basis="true")
 
@@ -4598,7 +4612,7 @@ def _draw_friction_breakdown(curve: PressureCurve, path: Path, *, basis_label: s
 
     The two friction terms are **load-independent** — velocity-driven bush film and
     Petroff (concentric) journal — so the curves are identical whether the gas
-    force is the circular closed form or the mouth-aware true geometry;
+    force is the circular closed form or the chamber-side opening-aware true geometry;
     ``basis_label`` only tags the (hidden) title. A small note on the axes states
     this so the paired true/circular slides read honestly.
     """
@@ -5129,7 +5143,7 @@ def render_journal_film_coordinates(geometry: RotaryGeometry, path: Path) -> Non
     Panel A: the full rotor, eccentric from the shaft axis O by e=4.5 mm (crank
     throw); the crank-pin bore sits at the rotor centre O_r=O_b. Panel B: the
     journal zoom (clearance ~300x exaggerated) with the 2D bearing eccentricity
-    e = O_b - O_j (<= c_j ~ 15 um, the EOM state), angle alpha, and film h(alpha).
+    e = O_b - O_c (<= c_j ~ 15 um, the EOM state), angle alpha, and film h(alpha).
     """
 
     theta = radians(45.0)
@@ -5186,7 +5200,7 @@ def render_journal_film_coordinates(geometry: RotaryGeometry, path: Path) -> Non
     ax_a.text(
         rx + 1.2,
         ry + 1.4,
-        r"$O_r=O_b$ (로터 중심)" + "\n" + r"$\approx O_j$ (크랭크핀)",
+        r"$O_r=O_b$ (로터 중심)" + "\n" + r"$\approx O_c$ (크랭크핀)",
         fontsize=9.5,
         zorder=7,
     )
@@ -5205,12 +5219,12 @@ def render_journal_film_coordinates(geometry: RotaryGeometry, path: Path) -> Non
         -lim + 1, lim - 3, "A. 전체 로터 — 매크로 편심 e=4.5mm", fontsize=12, fontweight="bold"
     )
 
-    # ---- Panel B: journal zoom, e = O_b - O_j (clearance exaggerated) ----
+    # ---- Panel B: journal zoom, e = O_b - O_c (clearance exaggerated) ----
     r_bz, r_jz = 1.0, 0.72
     ehat = 0.6 * (r_bz - r_jz)
     ang = radians(52)
-    ex, ey = ehat * cos(ang), ehat * sin(ang)  # e = O_b - O_j, O_b at origin
-    ojx, ojy = -ex, -ey  # O_j = O_b - e
+    ex, ey = ehat * cos(ang), ehat * sin(ang)  # e = O_b - O_c, O_b at origin
+    ojx, ojy = -ex, -ey  # O_c = O_b - e
     ring = [(cos(radians(t)), sin(radians(t))) for t in range(0, 361, 3)]
     ax_b.fill([r_bz * x for x, _ in ring], [r_bz * y for _, y in ring], color="#eef4fb", zorder=0)
     ax_b.plot(
@@ -5222,10 +5236,10 @@ def render_journal_film_coordinates(geometry: RotaryGeometry, path: Path) -> Non
     ax_b.annotate(r"$O_b$ (로터 보어=슬리브)", (0, 0), (0.06, 0.12), fontsize=10, color="#c0392b")
     ax_b.plot(ojx, ojy, "o", color="#2166ac", ms=6, zorder=4)
     ax_b.annotate(
-        r"$O_j$ (크랭크핀=저널)", (ojx, ojy), (ojx - 0.1, ojy - 0.22), fontsize=10, color="#2166ac"
+        r"$O_c$ (크랭크핀=저널)", (ojx, ojy), (ojx - 0.1, ojy - 0.22), fontsize=10, color="#2166ac"
     )
 
-    # eccentricity vector e = O_b - O_j (from O_j to O_b)
+    # eccentricity vector e = O_b - O_c (from O_c to O_b)
     ax_b.annotate(
         "",
         xy=(0, 0),
@@ -5233,7 +5247,7 @@ def render_journal_film_coordinates(geometry: RotaryGeometry, path: Path) -> Non
         arrowprops={"arrowstyle": "-|>", "color": "#c0392b", "lw": 2.0},
     )
     ax_b.annotate(
-        r"$\vec e=O_b-O_j$",
+        r"$\vec e=O_b-O_c$",
         (ojx / 2, ojy / 2),
         (ojx / 2 + 0.1, ojy / 2 - 0.02),
         color="#c0392b",
@@ -5281,7 +5295,7 @@ def render_journal_film_coordinates(geometry: RotaryGeometry, path: Path) -> Non
     ax_b.text(
         -1.34,
         -1.52,
-        r"$\vec e=O_b-O_j=(e_x,e_y),\ \ |\vec e|\leq c_j\approx15\,\mu$m"
+        r"$\vec e=O_b-O_c=(e_x,e_y),\ \ |\vec e|\leq c_j\approx15\,\mu$m"
         "\n"
         r"$h(\alpha)=c_j+(e_x\cos\alpha+e_y\sin\alpha)$",
         fontsize=11,
@@ -5447,7 +5461,7 @@ def render_bush_film_coordinates(geometry: RotaryGeometry, path: Path) -> None:
     r_g, r_p = 1.0, 0.80
     ec = 0.5 * (r_g - r_p)
     eang = radians(78)
-    ex, ey = ec * cos(eang), ec * sin(eang)  # e_c = O_p - O_g
+    ex, ey = ec * cos(eang), ec * sin(eang)  # e_h = O_p - O_h
     ring = [(cos(radians(t)), sin(radians(t))) for t in range(0, 361, 3)]
     ax_b.plot([r_g * x for x, _ in ring], [r_g * y for _, y in ring], "--", color="#8a8f98", lw=1.4)
     b0, dh = 90, 44
@@ -5465,7 +5479,7 @@ def render_bush_film_coordinates(geometry: RotaryGeometry, path: Path) -> None:
     ax_b.plot([p[0] for p in arc], [p[1] for p in arc], color="#2166ac", lw=3.0)
     ax_b.annotate("부시 OD (곡면=저널)", (ex, 0.55), (0.28, 0.30), fontsize=9, color="#2166ac")
     ax_b.plot(0, 0, "o", color="#c0392b", ms=6)
-    ax_b.annotate(r"$O_g$ (그루브 중심)", (0, 0), (0.08, -0.16), fontsize=9.5, color="#c0392b")
+    ax_b.annotate(r"$O_h$ (그루브 중심)", (0, 0), (0.08, -0.16), fontsize=9.5, color="#c0392b")
     ax_b.plot(ex, ey, "o", color="#2166ac", ms=5)
     ax_b.annotate(
         "",
@@ -5474,7 +5488,7 @@ def render_bush_film_coordinates(geometry: RotaryGeometry, path: Path) -> None:
         arrowprops={"arrowstyle": "-|>", "color": "#c0392b", "lw": 1.8},
     )
     ax_b.annotate(
-        r"$\vec e_c=O_p-O_g$", (ex / 2, ey / 2), (-1.42, 0.02), fontsize=10, color="#c0392b"
+        r"$\vec e_h=O_p-O_h$", (ex / 2, ey / 2), (-1.42, 0.02), fontsize=10, color="#c0392b"
     )
     bs = radians(70)
     ax_b.plot([0, r_g * cos(bs)], [0, r_g * sin(bs)], color="#2e7d32", lw=1.1)
@@ -5509,7 +5523,7 @@ def render_bush_film_coordinates(geometry: RotaryGeometry, path: Path) -> None:
     ax_b.text(
         -1.48,
         -1.64,
-        r"$h_c(\beta)=c_c-\vec e_c\!\cdot\!\hat r$,  $c_c\approx10\,\mu$m,  축 $\zeta$"
+        r"$h_c(\beta)=c_c-\vec e_h\!\cdot\!\hat r$,  $c_c\approx10\,\mu$m,  축 $\zeta$"
         "\n"
         r"BC: 챔버압 ↔ $p_{rec}=4$ MPa;  전단=로터 스윙",
         fontsize=9,
@@ -5577,7 +5591,7 @@ def render_bush_attitude_reference(geometry: RotaryGeometry, path: Path) -> None
     """Vane-referenced attitude angles for the moving swing bush (PHYSICS.md 4.11).
 
     Panel A: real placement at max swing (theta=90) — the rotor attitude phi_r is
-    the O_r->O_g axis measured from the vane (ground), not the bush. Panel B: the
+    the O_r->O_h axis measured from the vane (ground), not the bush. Panel B: the
     angle relations (exaggerated) — vane datum, rotor phi_r, bush phi_b, and the
     curved-film relative swing phi_r - phi_b. Reduces to Section 3.6/4.7 at phi_b=0.
     """
@@ -5633,7 +5647,7 @@ def render_bush_attitude_reference(geometry: RotaryGeometry, path: Path) -> None
     ax_a.plot(rx, ry, "o", color="#c0392b", ms=5, zorder=7)
     ax_a.annotate(r"$O_r$", (rx, ry), (rx + 1.3, ry - 1.6), fontsize=10)
     ax_a.plot(gx, gy, "o", color="#2166ac", ms=5, zorder=7)
-    ax_a.annotate(r"$O_g$", (gx, gy), (gx + 1.0, gy + 0.4), fontsize=10, color="#2166ac")
+    ax_a.annotate(r"$O_h$", (gx, gy), (gx + 1.0, gy + 0.4), fontsize=10, color="#2166ac")
     ax_a.plot([rx, rx], [ry, ry + 13], "--", color="#888", lw=1.3, zorder=5)
     ax_a.annotate(
         r"베인 방향 ($+\hat y$)", (rx, ry + 13), (rx - 13, ry + 12.2), fontsize=9, color="#888"
@@ -5647,7 +5661,7 @@ def render_bush_attitude_reference(geometry: RotaryGeometry, path: Path) -> None
         zorder=6,
     )
     ax_a.annotate(
-        r"로터 자세축 $O_r\!\to\!O_g$", (rx, ry), (rx + 2.0, ry + 11.0), fontsize=9, color="#c0392b"
+        r"로터 자세축 $O_r\!\to\!O_h$", (rx, ry), (rx + 2.0, ry + 11.0), fontsize=9, color="#c0392b"
     )
     ax_a.add_patch(
         Arc((rx, ry), 15, 15, angle=0, theta1=90, theta2=degrees(orient), color="#7a4fb0", lw=2.0)
@@ -5975,7 +5989,7 @@ def render_bush_2piece_coordinates(geometry: RotaryGeometry, path: Path) -> None
         color="#666",
     )
     ax_a.plot(gx, gy, "o", color="white", mec="#c0392b", mew=1.6, ms=8, zorder=6)
-    ax_a.annotate(r"$O_g$", (gx, gy), (gx + 0.6, gy + 0.6), fontsize=10, color="#c0392b", zorder=7)
+    ax_a.annotate(r"$O_h$", (gx, gy), (gx + 0.6, gy + 0.6), fontsize=10, color="#c0392b", zorder=7)
     for side, tag, col, fill in (
         (1.0, "IN", "#2166ac", "#cdd9ea"),
         (-1.0, "OUT", "#2e7d32", "#cfe3d3"),
@@ -6123,7 +6137,7 @@ def render_bush_2piece_coordinates(geometry: RotaryGeometry, path: Path) -> None
 
 
 def _bush_zoom_base(ax, geometry: RotaryGeometry, theta_deg: float) -> tuple[float, float]:
-    """Draw the zoomed rotor-mouth / bush / vane region; return the groove centre (mm)."""
+    """Draw the zoomed rotor chamber-side opening, bush and vane; return the groove centre (mm)."""
 
     angle = radians(theta_deg)
     state = prescribed_state(geometry, angle)
@@ -6514,7 +6528,7 @@ def render_crank_angle_definition(geometry: RotaryGeometry, path: Path) -> None:
 
     theta is the drive (crank) angle — the bore angle of the colinear O, O_r, C
     line, measured from +y (the vane) clockwise. phi is the rotor swing (a
-    dependent angle) — the tilt of the rotor mouth axis from +y, oscillating
+    dependent angle) — the tilt of the rotor chamber-side axis from +y, oscillating
     +/-10.37 deg with theta.
     """
 
@@ -6625,7 +6639,7 @@ def render_crank_angle_definition(geometry: RotaryGeometry, path: Path) -> None:
         zorder=8,
     )
 
-    # phi (rotor swing) at O_r: +y reference vs the mouth axis O_r -> groove.
+    # phi (rotor swing) at O_r: +y reference vs the chamber-side axis O_r -> groove.
     ax.plot(
         [rotor_x, rotor_x],
         [rotor_y, rotor_y + 12.0],
@@ -6665,7 +6679,7 @@ def render_crank_angle_definition(geometry: RotaryGeometry, path: Path) -> None:
         0.02,
         0.02,
         "θ: 크랭크(구동) 각 — O·O_r·접촉점 C 일직선의 방향, +y(베인)에서 시계방향\n"
-        r"$\phi$: 로터 스윙(종속) — 마우스 축이 베인(+y)에서 기운 각, θ에 따라 ±10.37°"
+        r"$\phi$: 로터 스윙(종속) — 챔버 쪽 축이 베인(+y)에서 기운 각, θ에 따라 ±10.37°"
         "\ne: O–O_r 편심 4.5 mm · IN(흡입, +x쪽)/OUT(압축·토출)는 접촉점 C에서 분리",
         transform=ax.transAxes,
         va="bottom",
@@ -6776,8 +6790,8 @@ def render_force_diagram(curve: PressureCurve, path: Path) -> None:
     )
     ax.text(-14.8, -3.5, "T_gas", fontsize=14, color="#7a4fb0", ha="center", zorder=9)
 
-    # Gas force on the rotor (mouth-aware, §4.5) and the equal-opposite reaction.
-    load = true_gas_load(geometry, angle_rad, trace=curve.trace)
+    # Gas force on the rotor (chamber-side opening-aware, §4.5) and the equal-opposite reaction.
+    load = true_gas_load(geometry, angle_rad, trace=curve.trace, recess_pressure_pa=RECESS_PRESSURE_PA, land_mode="linear")
     fx, fy = load.rotor_force_n
     force_scale = (bore_mm * 0.42) / max(hypot(fx, fy), 1.0)
     ax.plot(rotor_x, rotor_y, "+", color=GUIDE_COLOR, markersize=10, markeredgewidth=2, zorder=10)
@@ -6903,8 +6917,8 @@ def _reynolds_curved_data(geometry: RotaryGeometry) -> dict:
             0.0,
             0.0,
             entrain,
-            arc_center_rad=pi / 2,
-            arc_half_span_rad=pi / 2,
+            beta_start_rad=0.0,
+            beta_end_rad=pi,
             radius_m=radius,
             length_m=height,
             clearance_m=curved_gap,
@@ -7069,12 +7083,15 @@ def _coupled_bush_orbit(curve: PressureCurve):
         print("  integrating the coupled 9-DOF rotor+bush orbit (a few minutes)...")
         orbit = integrate_rotor_bush_orbit(
             curve.geometry,
-            revolutions=4,
-            samples=180,
-            grid_samples=180,
-            n_beta=121,
-            n_s=81,
             trace=curve.trace,
+            # The full methodology, matching every A-B in docs/bush_film_revision_2026-08.md
+            # sections 6.2-6.9. The three model flags used to be left at their defaults, which
+            # meant results/ shipped the pre-revision pure-hydrodynamic model: no gas boundary,
+            # so no sealing land, so no wetted region at all, and no mixed lubrication or
+            # tangential forces either. Every figure and .dat under results/ shares this one
+            # integration, so they were all describing a model the documents had left behind.
+            # Naming PRODUCTION instead of respelling it here is what stops that recurring.
+            **PRODUCTION,
         )
         curve._coupled_orbit = orbit
     return orbit
@@ -7104,9 +7121,9 @@ def _clearance_at_angle_state(curve: PressureCurve) -> dict:
         + orbit.rotor_attitude_deviation_rad[jmin]
     )
     e_jx, e_jy = orbit.eccentricity_x_m[jmin], orbit.eccentricity_y_m[jmin]
-    pin = (throw * sin(theta), throw * cos(theta))
+    pin = kin.crank_pin_position(throw, theta)
     bore = (pin[0] + e_jx, pin[1] + e_jy)
-    groove = (bore[0] + lever * cos(phi_orient), bore[1] + lever * sin(phi_orient))
+    groove, _ = kin.groove_centre(kin.BodyState(*bore, phi_orient, 0.0, 0.0, 0.0), lever)
     pieces = (
         (
             1.0,
@@ -7150,7 +7167,7 @@ def render_film_clearance_journal(curve: PressureCurve, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(8.4, 5.6), dpi=140)
     ax.grid(True, color="#e2e5ea", lw=0.7)
     phi = [2.0 * pi * i / 360 for i in range(361)]
-    h_j = [c_j - (e_jx * cos(p) + e_jy * sin(p)) for p in phi]
+    h_j = [float(h) for h in kin.curved_gap(np.array(phi), e_jx, e_jy, c_j)]  # journal: same form
     j_arg = min(range(len(h_j)), key=lambda i: h_j[i])
     ax.plot([degrees(p) for p in phi], [h * 1e6 for h in h_j], "-", color=blue, lw=2.2)
     ax.axhline(c_j * 1e6, ls="--", color=grey, lw=1.3, label=f"공칭 c_j={c_j * 1e6:.0f} µm")
@@ -7179,9 +7196,9 @@ def render_film_clearance_bush_curved(curve: PressureCurve, path: Path) -> None:
     ax.grid(True, color="#e2e5ea", lw=0.7)
     for side, x_k, y_k, phi_k, tag in st["pieces"]:
         ecc_x, ecc_y = x_k - groove[0], y_k - groove[1]
-        center = (0.0 if side > 0 else pi) + phi_k
+        center = kin.face_centre_angle(side, phi_k)
         beta = [center - half_arc + 2.0 * half_arc * i / 360 for i in range(361)]
-        h_c = [curved_gap - (ecc_x * cos(b) + ecc_y * sin(b)) for b in beta]
+        h_c = [kin.curved_gap(b, ecc_x, ecc_y, curved_gap) for b in beta]
         ax.plot(
             [degrees(b - center) for b in beta],
             [h * 1e6 for h in h_c],
@@ -7207,14 +7224,16 @@ def render_film_clearance_bush_flat(curve: PressureCurve, path: Path) -> None:
 
     st = _clearance_at_angle_state(curve)
     flat_gap, shift, lf = st["flat_gap"], st["shift"], st["lf"]
+    pad_lo, pad_hi = kin.wetted_pad(full_flat_contact_length_m(st["bush"]), lf)  # s: flat centre
     grey = "#8a8f98"
 
     fig, ax = plt.subplots(figsize=(8.4, 5.6), dpi=140)
     ax.grid(True, color="#e2e5ea", lw=0.7)
-    s_grid = [-0.5 * lf + lf * i / 200 for i in range(201)]
+    s_grid = [pad_lo + (pad_hi - pad_lo) * i / 200 for i in range(201)]
     for side, x_k, _y_k, phi_k, tag in st["pieces"]:
-        approach = shift - side * x_k
-        h_f = [(flat_gap - approach) + s * phi_k for s in s_grid]
+        approach = kin.flat_approach(side, x_k, shift)
+        tilt = kin.flat_tilt(side, phi_k)
+        h_f = [kin.flat_gap(s, flat_gap, approach, tilt) for s in s_grid]
         ax.plot(
             [s * 1e3 for s in s_grid],
             [h * 1e6 for h in h_f],
@@ -7292,7 +7311,13 @@ def render_friction_dynamic_vs_quasistatic(curve: PressureCurve, path: Path) -> 
 
 
 _ASM_COLORS = {"rotor": "#d9d9d9", "bush": "#aeb8c7", "vane": "#5a5a5a", "pin": "#c9b08a"}
-_ASM_K = 60  # uniform clearance-exaggeration factor shared by the bush and journal views
+# Uniform clearance-exaggeration factor shared by the bush and journal views, and kept equal
+# to ``mochi.film9.animation.EXAGGERATION`` so the static figure and the animation are read at one
+# scale. Lowered 60 -> 30 with it: see the note there for the polygon-folding constraint. This
+# view is less exposed (it draws ONE crank angle, and its ``base`` carries phi_k unexaggerated)
+# but at 60 it cleared by only ~0.02 mm on the estimate, which is luck of the chosen angle
+# rather than margin.
+_ASM_K = 30
 
 
 def _assembly_state_42(curve: PressureCurve) -> dict:
@@ -7308,9 +7333,10 @@ def _assembly_state_42(curve: PressureCurve) -> dict:
     phi = state.rotor_orientation_rad + orbit.rotor_attitude_deviation_rad[j]
     mm = 1.0 / MM
     throw = geometry.eccentricity_m * mm
-    pin = np.array([throw * sin(thr), throw * cos(thr)])
+    pin = np.array(kin.crank_pin_position(throw, thr))
     bore = pin + np.array([orbit.eccentricity_x_m[j], orbit.eccentricity_y_m[j]]) * mm
-    groove = bore + geometry.cutout_offset_m * mm * np.array([cos(phi), sin(phi)])
+    rotor = kin.BodyState(bore[0], bore[1], phi, 0.0, 0.0, 0.0)
+    groove = np.array(kin.groove_centre(rotor, geometry.cutout_offset_m * mm)[0])
     in_op = np.array([orbit.in_piece_x_m[j], orbit.in_piece_y_m[j]]) * mm
     out_op = np.array([orbit.out_piece_x_m[j], orbit.out_piece_y_m[j]]) * mm
     return {
@@ -7348,7 +7374,7 @@ def render_assembly_layout(curve: PressureCurve, path: Path) -> None:
     """Full cross-section at the most-loaded crank angle, true scale (§4.14).
 
     The arrangement of the journal (crank pin), rotor, fixed vane and the two swing-bush
-    pieces, with the shaft axis O, crank-pin centre O_j, groove centre O_g and the seal
+    pieces, with the shaft axis O, crank-pin centre O_c, groove centre O_h and the seal
     contact marked. Clearances are micrometre-scale (invisible here); the bush and journal
     clearance figures show them exaggerated.
     """
@@ -7374,8 +7400,8 @@ def render_assembly_layout(curve: PressureCurve, path: Path) -> None:
     ax.add_patch(plt.Circle(groove, rcut, fill=False, ec="#c0392b", lw=1.0, ls=":"))
     for p, name, off in (
         (np.zeros(2), "O (축)", (1.5, -3.2)),
-        (pin, "O_j", (1.8, -2.6)),
-        (groove, "O_g", (2.6, 0.5)),
+        (pin, "O_c", (1.8, -2.6)),
+        (groove, "O_h", (2.6, 0.5)),
     ):
         ax.plot(*p, "+", color="k", ms=8, mew=1.4)
         ax.annotate(name, p, p + np.array(off), fontsize=9)
@@ -7413,7 +7439,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
     """Bush clearances at the most-loaded angle, exaggerated x60, with the centre offsets.
 
     The two bush pieces flanking the fixed vane, their curved (rotor-groove) and flat
-    (vane) films exaggerated by a uniform factor, plus the groove centre O_g and the two
+    (vane) films exaggerated by a uniform factor, plus the groove centre O_h and the two
     piece centres O_p marked relative to the vane centre-line. The IN piece is driven onto
     its groove wall (curved film into near-contact) while the OUT piece stays near-concentric.
     """
@@ -7426,15 +7452,15 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
     c, kk = _ASM_COLORS, _ASM_K
     # Rigid caricature: the piece keeps a constant shape (outer radius r_prime = rcut - x60*nominal
     # gap, arc span, flat height) and only translates to follow O_p (eccentricity x60) / rotates by
-    # phi_k -- so it does not "breathe" and its body sits on O_p, not O_g. The two circles (groove
-    # rcut @ O_g, piece r_prime @ O_p) reproduce the true film x60 as their gap.
+    # phi_k -- so it does not "breathe" and its body sits on O_p, not O_h. The two circles (groove
+    # rcut @ O_h, piece r_prime @ O_p) reproduce the true film x60 as their gap.
     half_arc = bush.half_arc_rad()
     curved_gap_mm = (geometry.cutout_radius_m - bush.piece_outer_radius_m) * mmv
     r_prime = rcut - kk * curved_gap_mm
     fig, ax = plt.subplots(figsize=(7.6, 7.2), dpi=140)
     ax.set_aspect("equal")
     ax.grid(True, color="#eef0f3", lw=0.6)
-    ogx = kk * groove[0]  # O_g offset from the vane centre-line, exaggerated
+    ogx = kk * groove[0]  # O_h offset from the vane centre-line, exaggerated
     ax.add_patch(plt.Circle((ogx, 0), rcut, fill=False, ec="#c0392b", lw=1.8, zorder=1))
     ax.add_patch(
         plt.Rectangle(
@@ -7453,7 +7479,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
         (-1.0, out_op, out_c, out_f, s["out_phi"]),
     ):
         cx, cy = kk * op[0], kk * (op[1] - groove[1])
-        base = (0.0 if side > 0 else pi) + phi_k
+        base = kin.face_centre_angle(side, phi_k)
         ts = np.linspace(-half_arc, half_arc, 80)
         arc_x = cx + r_prime * np.cos(base + ts)
         arc_y = cy + r_prime * np.sin(base + ts)
@@ -7504,7 +7530,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
         mec="white",
         zorder=6,
     )
-    ax.annotate("O_g", (ogx, 0), (ogx - 0.6, 1.6), fontsize=9, ha="right", color="#111")
+    ax.annotate("O_h", (ogx, 0), (ogx - 0.6, 1.6), fontsize=9, ha="right", color="#111")
     ax.annotate(
         "O_p(IN)", (kk * in_op[0], 0), (kk * in_op[0] + 0.5, 2.6), fontsize=9, color="#2166ac"
     )
@@ -7523,7 +7549,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
     ax.text(
         rcut + 0.6,
         rcut + 1.6,
-        f"IN\nO_p-O_g = {s['in_ecc']:.1f} µm\nO_p-베인 = {s['in_vx']:+.0f} µm",
+        f"IN\nO_p-O_h = {s['in_ecc']:.1f} µm\nO_p-베인 = {s['in_vx']:+.0f} µm",
         fontsize=8,
         ha="left",
         va="top",
@@ -7533,7 +7559,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
     ax.text(
         -rcut - 0.6,
         rcut + 1.6,
-        f"OUT\nO_p-O_g = {s['out_ecc']:.1f} µm\nO_p-베인 = {s['out_vx']:+.0f} µm",
+        f"OUT\nO_p-O_h = {s['out_ecc']:.1f} µm\nO_p-베인 = {s['out_vx']:+.0f} µm",
         fontsize=8,
         ha="right",
         va="top",
@@ -7543,7 +7569,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
     ax.text(
         0,
         -rcut - 2.4,
-        f"O_g는 베인 중선에서 {groove[0] * 1e3:+.0f} µm; 중심 치우침 ×{kk} "
+        f"O_h는 베인 중선에서 {groove[0] * 1e3:+.0f} µm; 중심 치우침 ×{kk} "
         "표시, 몸체 실척·겹침 없음",
         fontsize=8,
         ha="center",
@@ -7554,7 +7580,7 @@ def render_assembly_bush_clearance(curve: PressureCurve, path: Path) -> None:
     ax.set_ylim(-rcut - 3.4, rcut + 3.2)
     ax.set_xlabel("x (mm, 베인 중선 기준)")
     ax.set_title(
-        f"θ={s['th']:.0f}° 부시 클리어런스 ×{kk} + 중심 치우침(O_p, O_g)",
+        f"θ={s['th']:.0f}° 부시 클리어런스 ×{kk} + 중심 치우침(O_p, O_h)",
         fontsize=12,
         fontweight="bold",
     )
@@ -7731,17 +7757,30 @@ def _orbit_frames(c: dict):
         np.array([prescribed_state(geometry, float(t)).rotor_orientation_rad for t in theta])
         + np.array(orbit.rotor_attitude_deviation_rad)[order]
     )
-    bore_x = c["throw"] * np.sin(theta) + ejx
-    bore_y = c["throw"] * np.cos(theta) + ejy
-    groove_x = bore_x + c["lever"] * np.cos(phi)
-    groove_y = bore_y + c["lever"] * np.sin(phi)
-    return {"order": order, "theta": theta, "ejx": ejx, "ejy": ejy, "gx": groove_x, "gy": groove_y}
+    pins = np.array([kin.crank_pin_position(c["throw"], float(t)) for t in theta])
+    bore_x = pins[:, 0] + ejx
+    bore_y = pins[:, 1] + ejy
+    grooves = np.array([
+        kin.groove_centre(kin.BodyState(bx, by, float(p), 0.0, 0.0, 0.0), c["lever"])[0]
+        for bx, by, p in zip(bore_x, bore_y, phi, strict=True)
+    ])  # fmt: skip
+    groove_x, groove_y = grooves[:, 0], grooves[:, 1]
+    return {
+        "order": order,
+        "theta": theta,
+        "ejx": ejx,
+        "ejy": ejy,
+        "gx": groove_x,
+        "gy": groove_y,
+        "phi": phi,  # rotor orientation: the sealing land is rotor geometry and turns with it
+    }
 
 
-def _write_film_strand(path, x_name, frames, title):
+def _write_film_strand(path, variables, frames, title):
     """Write one 1-D line zone per crank angle as a Tecplot transient *strand*.
 
-    Each frame is ``(solution_time_s, angle_deg, [x_column, h_um_column])``; every zone shares
+    Each frame is ``(solution_time_s, angle_deg, columns)`` with ``columns`` matching
+    ``variables``; every zone shares
     one STRANDID and carries its own SOLUTIONTIME, so Tecplot animates through crank angle
     (x = position, y = h_um). Frames with non-increasing solution time (the wrap seam) are
     skipped so the strand is strictly ordered.
@@ -7761,7 +7800,7 @@ def _write_film_strand(path, x_name, frames, title):
         zones.append(
             point_zone(f"theta_{angle_deg:.1f}deg", columns, strand_id=1, solution_time=angle_deg)
         )
-    write_dat(path, [x_name, "h_um"], zones, title=title)
+    write_dat(path, variables, zones, title=title)
 
 
 def data_orbit_film_journal(curve: PressureCurve, path: Path) -> None:
@@ -7775,10 +7814,21 @@ def data_orbit_film_journal(curve: PressureCurve, path: Path) -> None:
     phi = np.radians(phi_deg)
     ex, ey = fr["ejx"][None, :], fr["ejy"][None, :]
     h_um = (c["c_j"] - (ex * np.cos(phi)[:, None] + ey * np.sin(phi)[:, None])) * 1e6  # [phi, time]
+    # The journal is a full bearing: it is wetted all the way round, so this column is
+    # identically one. Carried anyway so that every film file has the same variables and a
+    # Tecplot layout built on one -- value blanking on `wetted` included -- opens the others
+    # unchanged. It says nothing physical here.
+    wetted = np.ones_like(phi_deg)
     frames = [
-        (float(time_s[j]), float(angle[j]), [phi_deg, h_um[:, j]]) for j in range(time_s.size)
+        (float(time_s[j]), float(angle[j]), [phi_deg, h_um[:, j], wetted])
+        for j in range(time_s.size)
     ]
-    _write_film_strand(path, "phi_deg", frames, "Journal film h(phi) per crank angle (transient)")
+    _write_film_strand(
+        path,
+        ["phi_deg", "h_um", "wetted"],
+        frames,
+        "Journal film h(phi) per crank angle (transient)",
+    )
 
 
 def _data_curved_map(curve, side, x_key, y_key, phi_key, path, title):
@@ -7792,14 +7842,59 @@ def _data_curved_map(curve, side, x_key, y_key, phi_key, path, title):
     yk = np.array(getattr(orbit, y_key))[order]
     phik = np.array(getattr(orbit, phi_key))[order]
     ecc_x, ecc_y = xk - fr["gx"], yk - fr["gy"]
-    center = (0.0 if side > 0.0 else pi) + phik  # arc centre azimuth per sample
-    beta_rel_deg = np.degrees(np.linspace(-c["half_arc"], c["half_arc"], 181))
-    beta = center[None, :] + np.radians(beta_rel_deg)[:, None]  # [beta, time]
-    h_um = (c["curved_gap"] - (ecc_x[None, :] * np.cos(beta) + ecc_y[None, :] * np.sin(beta))) * 1e6
+    center = kin.face_centre_angle(side, phik)  # arc centre azimuth per sample
+    # A piece-fixed grid of 181, plus points placed ON each closure so a node lands inside it.
+    # Without that the closed stretch -- 0.7 deg at most, often far less -- falls between
+    # samples: a uniform 181 catches 31% of the crank angles that actually close, and even
+    # 1441 only reaches 96%. The EXTENT stays fixed at +-half_arc, which is the property that
+    # makes the sliding band readable; only the interior node positions move, exactly as they
+    # already do in results/data/cavitation/.
+    face = np.linspace(-c["half_arc"], c["half_arc"], 181)
+    land = np.array([rotor_land_interval(float(pj), side) for pj in fr["phi"]])  # [time, 2]
+
+    columns = []
+    for j in range(time_s.size):
+        centre_j = float(center[j])
+        land_lo, land_hi = float(land[j, 0]), float(land[j, 1])
+        # Where the film actually ends: the same narrowing the solver applies (docs 6.10).
+        film_lo, film_hi = open_film_interval(
+            float(ecc_x[j]), float(ecc_y[j]), c["curved_gap"], _MIN_FILM_M,
+            max(land_lo, centre_j - c["half_arc"]), min(land_hi, centre_j + c["half_arc"]),
+        )
+        extra = np.concatenate(
+            [
+                np.linspace(max(land_lo, centre_j - c["half_arc"]), film_lo, CLOSURE_POINTS),
+                np.linspace(film_hi, min(land_hi, centre_j + c["half_arc"]), CLOSURE_POINTS),
+            ]
+        )
+        rel = np.sort(np.concatenate([face, extra - centre_j]))
+        beta_j = centre_j + rel
+        h = kin.curved_gap(beta_j, ecc_x[j], ecc_y[j], c["curved_gap"])
+        on_land = (beta_j >= land_lo) & (beta_j <= land_hi)
+        # h is a film thickness, and off the land there is no film -- the groove is open there,
+        # so continuing `c - e.cos(beta)` would draw a gap to a wall that has been machined
+        # away. Zero it and blank on `wetted`.
+        h = np.where(on_land, h, 0.0)
+        columns.append(
+            [
+                side * np.degrees(rel),  # beta_mouthpos_deg: piece-local, + toward the chamber
+                np.degrees(rel),  # beta_ccw_arc_deg: legacy, world CCW about the arc centre
+                h * 1e6,
+                on_land.astype(float),
+                h / SIGMA_M,  # lambda_: negative exactly where the surfaces have closed
+            ]
+        )
+
     frames = [
-        (float(time_s[j]), float(angle[j]), [beta_rel_deg, h_um[:, j]]) for j in range(time_s.size)
+        (float(time_s[j]), float(angle[j]), columns[j]) for j in range(time_s.size)
     ]
-    _write_film_strand(path, "beta_rel_deg", frames, title)
+    _write_film_strand(
+        path,
+        ["beta_mouthpos_deg", "beta_ccw_arc_deg", "h_um", "wetted", "lambda_"],
+        frames,
+        title,
+    )
+
 
 
 def data_orbit_film_curved_in(curve: PressureCurve, path: Path) -> None:
@@ -7828,14 +7923,34 @@ def _data_flat_map(curve, side, x_key, phi_key, path, title):
     xk = np.array(getattr(orbit, x_key))[order]
     phik = np.array(getattr(orbit, phi_key))[order]
     lf = np.array([flat_contact_length_m(geometry, float(t), bush) for t in fr["theta"]])
-    xi = np.linspace(-0.5, 0.5, 101)  # pad fraction; the actual mm position (s) varies with θ
-    approach = c["shift"] - side * xk
+    full_flat = full_flat_contact_length_m(bush)
+    # A PIECE-FIXED axis: the whole 11.940 mm straight flat at every crank angle. Scaling the
+    # axis to the wetted pad (as this did) hides the very thing worth seeing -- near BDC the
+    # bottom of the flat overhangs the vane's tip round and goes dry, so the wetted stretch
+    # shortens and slides. On a rescaled axis that motion is normalised away.
+    s = np.linspace(-0.5 * full_flat, 0.5 * full_flat, 101)
+    approach = kin.flat_approach(side, xk, c["shift"])
     frames = []
     for j in range(time_s.size):
-        s_mm = xi * lf[j] * 1e3  # actual pad position at this crank angle
-        h_um = ((c["flat_gap"] - approach[j]) + xi * lf[j] * phik[j]) * 1e6
-        frames.append((float(time_s[j]), float(angle[j]), [s_mm, h_um]))
-    _write_film_strand(path, "s_mm", frames, title)
+        # The dry strip sits at the low-y (crank side) end on both pieces; the wetted pad is the
+        # rest, and it is NOT centred on the flat.
+        wet_lo = -0.5 * full_flat + (full_flat - lf[j])
+        wetted = ((s >= wet_lo) & (s <= 0.5 * full_flat)).astype(float)
+        # s from the flat centre, as the solver since 2026-12-03 (the approach at the flat
+        # centre). The tilt here is +phi_k, not frames.flat_tilt: reported 2026-12-03 as a
+        # sign difference on the IN piece, kept until the user decides.
+        h_true = (c["flat_gap"] - approach[j]) + s * phik[j]  # metres, no floor
+        h_um = h_true * 1e6 * wetted
+        # Film parameter, from the TRUE separation -- before any _MIN_FILM_M floor.
+        # Lambda measures how much of the load the asperities can take, so a floored h
+        # answers the wrong question. Same convention as _data_curved_map, which has
+        # carried this column since the closure sampling went in; the flat films did not,
+        # so the regime could be read off two of the four bush films and not the others.
+        lambda_ = h_true / SIGMA_M * wetted
+        frames.append(
+            (float(time_s[j]), float(angle[j]), [s * 1e3, h_um, wetted, lambda_])
+        )
+    _write_film_strand(path, ["s_mm", "h_um", "wetted", "lambda_"], frames, title)
 
 
 def data_orbit_film_flat_in(curve: PressureCurve, path: Path) -> None:
@@ -7928,6 +8043,141 @@ def data_reynolds_journal(geometry: RotaryGeometry, path: Path) -> None:
 
 # Raw-data manifest (paths are relative to results/data/). Same kind dispatch as FIGURES:
 # "curve" reuses the shared coupled orbit, "geometry" needs only the static geometry.
+# ---------------------------------------------------------------------------
+# Loss by model layer (bush film)
+# ---------------------------------------------------------------------------
+
+#: The modelling ladder, in the order the layers were added; the last rung is production, so
+#: each earlier rung is expressed as what it switches OFF. The cavitation floor is
+#: ``BUSH_CAVITATION_PRESSURE_PA`` (zero absolute) throughout.
+#:
+#: **The pure-hydrodynamic rung is gone.** It switched the gas boundary off, and that is no
+#: longer a flag: the chamber and crank-side pressures, the sealing land they imply, and the
+#: cavitation floor that only exists once the film is connected to a chamber are the machine,
+#: not a modelling layer. The rung was never the same model at a different floor -- it was a
+#: different piece, with the film spread over the whole cylindrical face instead of the land.
+#: Its numbers are frozen in docs/bush_film_revision_2026-08.md; they are not re-measurable.
+#:
+#: What is left cannot be split further either. Turning the gas boundary on without
+#: Greenwood-Tripp contact is not a viable configuration: the gas load presses the piece into
+#: the vane and nothing pushes back, since ``flat_mixed_lubrication`` gates the curved contact
+#: too, so the arc closes over its whole wetted land and the solver raises. It used to run
+#: because ``_MIN_FLAT_FILM_FRACTION`` clamped the state (the old "contact-clamp-limited"
+#: note), and commit 835e995 removed that clamp on the grounds that the contact replaces it --
+#: which holds only where the contact is switched on.
+#: Points placed on each closure stretch in the curved orbit export. See _data_curved_map.
+CLOSURE_POINTS = 5
+
+#: Composite summit roughness, from the contact model so the two cannot disagree.
+SIGMA_M = DEFAULT_ASPERITY.roughness_m
+
+MODEL_LADDER: tuple[CaseSpec, ...] = (
+    CaseSpec("가스 경계·혼합윤활", {"curved_shear_moment": False}),
+    CaseSpec("+ 곡면 전단 (생산)", {}),
+)
+
+#: Rungs are cached here between runs; :mod:`mochi.film9.io` handles resume and drops any
+#: row whose physics fingerprint no longer matches.
+MODEL_LADDER_CACHE = RESULTS_DIR / "data" / "orbit" / "loss_by_model.json"
+
+
+def _model_ladder(curve: PressureCurve, only: int | None = None):
+    """Run one coupled orbit per rung, resuming from the on-disk cache.
+
+    Two stiff integrations is ~10 minutes, too long to repeat for every figure pass and long
+    enough that an interrupted run should not start over. ``only`` restricts the work to a
+    single rung (1-based), which is what lets the measurement be driven one bounded step at a
+    time; the figure and the dataset then read the finished cache.
+    """
+
+    cached = getattr(curve, "_model_ladder", None)
+    if cached is not None and only is None:
+        return cached
+    rows = run_cases(MODEL_LADDER, MODEL_LADDER_CACHE, only=only, geometry=curve.geometry)
+    if len(rows) == len(MODEL_LADDER):
+        curve._model_ladder = rows
+    return rows
+
+
+def render_bush_loss_by_model(curve: PressureCurve, path: Path) -> None:
+    """Compressor friction by modelling layer, all four channels (floor = 0 MPa abs)."""
+
+    rows = _model_ladder(curve)
+    labels = [r["label"] for r in rows]
+    index = np.arange(len(rows))
+    curved = np.array([r["curved_w"] for r in rows])
+    flat = np.array([r["flat_w"] for r in rows])
+    seal = np.array([r["seal_w"] for r in rows])
+    journal = np.array([r["journal_w"] for r in rows])
+
+    fig, ax = plt.subplots(figsize=(8.4, 5.4), dpi=140)
+    ax.bar(index, curved, 0.62, label="부시 곡면막", color="#7a4fb0")
+    ax.bar(index, flat, 0.62, bottom=curved, label="부시 평면막", color="#2e7d32")
+    ax.bar(index, seal, 0.62, bottom=curved + flat, label="로터–실린더 씰", color="#b0722a")
+    ax.bar(
+        index, journal, 0.62, bottom=curved + flat + seal,
+        label="크랭크핀 저널", color="#3d7fc1",
+    )
+    for x, row in zip(index, rows, strict=True):
+        ax.text(
+            x, row["total_w"] + 1.2, f"{row['total_w']:.1f} W",
+            ha="center", fontsize=9, color="#33383f",
+        )
+    ax.set_xticks(index)
+    ax.set_xticklabels(labels, fontsize=9)
+    ax.set_ylabel("사이클 평균 마찰 손실 (W)")
+    ax.set_ylim(0, max(curved + flat + seal + journal) * 1.18)
+    ax.grid(True, axis="y", color="#e2e5ea", linewidth=0.7)
+    ax.set_axisbelow(True)
+    _legend_above(ax, ncol=4)
+    _save(fig, path)
+
+
+def data_bush_loss_by_model(curve: PressureCurve, path: Path) -> None:
+    """The same ladder as a point zone, one row per rung."""
+
+    rows = _model_ladder(curve)
+    columns = (
+        "rung",
+        "curved_w",
+        "flat_w",
+        "flat_boundary_w",
+        "flat_viscous_w",
+        "bush_w",
+        "seal_w",
+        "journal_w",
+        "total_friction_w",
+        "mean_asperity_load_n",
+        "peak_curved_ecc_ratio",
+        "min_curved_separation_um",
+        "min_flat_separation_um",
+    )
+    values = [
+        np.arange(1.0, len(rows) + 1.0),
+        np.array([r["curved_w"] for r in rows]),
+        np.array([r["flat_w"] for r in rows]),
+        np.array([r["flat_boundary_w"] for r in rows]),
+        np.array([r["flat_viscous_w"] for r in rows]),
+        np.array([r["bush_w"] for r in rows]),
+        np.array([r["seal_w"] for r in rows]),
+        np.array([r["journal_w"] for r in rows]),
+        np.array([r["total_w"] for r in rows]),
+        np.array([r["asperity_n"] for r in rows]),
+        np.array([r["ecc_ratio"] for r in rows]),
+        np.array([r["curved_sep_um"] for r in rows]),
+        np.array([r["flat_sep_um"] for r in rows]),
+    ]
+    write_dat(
+        path,
+        list(columns),
+        [point_zone("loss by model layer", values)],
+        title=(
+            "Bush loss by modelling layer, cavitation floor 0 MPa absolute "
+            "(rung 1 = pure hydrodynamic, last = production)"
+        ),
+    )
+
+
 DATASETS: dict[str, tuple[str, object]] = {
     "orbit/state_timeseries.dat": ("curve", data_orbit_state_timeseries),
     "orbit/force_timeseries.dat": ("curve", data_orbit_force_timeseries),
@@ -7939,6 +8189,7 @@ DATASETS: dict[str, tuple[str, object]] = {
     "validation/reynolds_curved.dat": ("geometry", data_reynolds_curved),
     "validation/reynolds_flat.dat": ("geometry", data_reynolds_flat),
     "validation/reynolds_journal.dat": ("geometry", data_reynolds_journal),
+    "orbit/loss_by_model.dat": ("curve", data_bush_loss_by_model),
 }
 
 
@@ -7951,6 +8202,7 @@ FIGURES: dict[str, tuple[str, object]] = {
     "bush_film/sliding_velocity.png": ("curve", render_bush_film_velocity),
     "bush_film/shear_traction.png": ("curve", render_bush_film_shear),
     "bush_film/uniform_clearance_model.png": ("geometry", render_bush_uniform_clearance_model),
+    "bush_film/loss_by_model.png": ("curve", render_bush_loss_by_model),
     "gas_force/force_components.png": ("curve", render_gas_force_components),
     "gas_force/force_magnitude.png": ("curve", render_gas_force_magnitude),
     "gas_force/force_magnitude_true.png": ("curve", render_gas_force_magnitude_true),
@@ -8024,9 +8276,10 @@ FIGURES: dict[str, tuple[str, object]] = {
 
 # Legacy figures still awaiting a renderer, kept until ported. Now empty: every
 # legacy figure has been ported into FIGURES, except rotor_mouth_48deg.png, which
-# drew the superseded SYMMETRIC 48°/48° mouth. Its premise is obsolete (the mouth
+# drew the superseded SYMMETRIC 48°/48° chamber-side opening. Its premise is obsolete (the
+# chamber-side opening
 # is asymmetric), so it is deliberately left outside the manifest for --prune to
-# reclaim; the current mouth is shown by geometry/port_geometry.png and
+# reclaim; the current chamber-side opening is shown by geometry/port_geometry.png and
 # geometry/rotor_mouth_lip_detail.png.
 PENDING_LEGACY_FIGURES: tuple[str, ...] = ()
 

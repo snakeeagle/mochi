@@ -1,0 +1,9 @@
+label = "Pressure condition 2"
+status = "active"
+suction_kgf_cm2_g = 5.73          # 6.763 kgf/cm²A
+discharge_kgf_cm2_g = 22.92       # 23.953 kgf/cm²A = 2.349 MPa (제품 압력)
+recess_pa = 4.0e6                 # 절대압. 외부 시스템(크랭크 공간)에서 준 값, 자리채움 값이 아님 (사용자 확인)
+polytropic_exponent = 1.09        # R22, 10 K 과열
+speeds_rpm = [2700, 3000, 3600]   # "압력 안정" 영상만
+source = "사용자 2026-11-03; scripts/run_clearance_study.py CONDITIONS 에서 옮김 (2026-12-03)"
+note = "제품압력. 압력비 3.54"

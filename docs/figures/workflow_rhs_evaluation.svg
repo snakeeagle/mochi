@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg style="background:#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" width="1000" height="760">
+        
+  <style>
+    text { font-family: "Times New Roman", Times, "Batang", serif; fill: #1b2530; }
+    .mono { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; }
+    .lbl { font-size: 11px; fill: #5c6975; }
+    .ttl { font-size: 13px; font-weight: 600; }
+    .sub { font-size: 11px; }
+    .k { fill: #e3e8ed; stroke: #4a5b6c; }
+    .g { fill: #f6ecd6; stroke: #a8741a; }
+    .f { fill: #dde9f5; stroke: #2166ac; }
+    .c { fill: #f5e0dc; stroke: #b03a2e; }
+    .o { fill: #dcefe4; stroke: #3d7a5a; }
+    .n { fill: #ffffff; stroke: #c6ced6; }
+    .box { stroke-width: 1.4; rx: 4; }
+    .grp { fill: none; stroke: #c6ced6; stroke-dasharray: 5 4; stroke-width: 1.2; rx: 6; }
+    .arrow { stroke: #1b2530; stroke-width: 1.4; fill: none; }
+    .arrow.back { stroke: #b03a2e; stroke-dasharray: 4 3; }
+    .tc { fill: #b03a2e; }
+  </style>
+  <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#1b2530"/>
+          </marker>
+          <marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="tc"/>
+          </marker>
+        </defs>
+
+        <rect x="20" y="14" width="960" height="46" class="box n"/>
+        <text x="34" y="34" class="ttl">입력: θ, 상태 18개</text>
+        <text x="34" y="52" class="sub mono"><tspan font-style="italic">e</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan> (2), δφ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p,</tspan><tspan font-style="normal">IN</tspan></tspan><tspan dy="-3.2">​</tspan> (2), φ<tspan dy="3.2" font-size="8.5"><tspan font-style="normal">IN</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p,</tspan><tspan font-style="normal">OUT</tspan></tspan><tspan dy="-3.2">​</tspan> (2), φ<tspan dy="3.2" font-size="8.5"><tspan font-style="normal">OUT</tspan></tspan><tspan dy="-3.2">​</tspan> + 속도 9</text>
+        <path d="M500 60 L500 78" class="arrow" marker-end="url(#ah2)"/>
+
+        <rect x="20" y="80" width="300" height="70" class="box k"/>
+        <text x="34" y="100" class="ttl">1  롤러 자세·홈 중심</text>
+        <text x="34" y="118" class="sub">φ = φ<tspan dy="3.2" font-size="8.5"><tspan font-style="normal">ref</tspan></tspan><tspan dy="-3.2">​</tspan> + δφ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan>,  <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">e</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+        <text x="34" y="136" class="sub"><tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">l</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan>·n̂ (<tspan font-style="italic">l</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan> = 25 mm), 홈 속도</text>
+
+        <rect x="350" y="80" width="300" height="70" class="box g"/>
+        <text x="364" y="100" class="ttl">2  가스 하중 보간</text>
+        <text x="364" y="118" class="sub"><tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas</tspan></tspan><tspan dy="-3.2">​</tspan> (롤러) · <tspan font-style="italic">p</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">suc</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">p</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">comp</tspan></tspan><tspan dy="-3.2">​</tspan> (베인 양쪽)</text>
+        <text x="364" y="136" class="sub">저널 동반 속도 · 리세스 4.0 MPa 고정</text>
+
+        <rect x="680" y="80" width="300" height="70" class="box f"/>
+        <text x="694" y="100" class="ttl">3  크랭크핀 저널 유막</text>
+        <text x="694" y="118" class="sub">Ocvirk 단축 베어링 폐형 (ε, Ω−ψ̇, ε̇)</text>
+        <text x="694" y="136" class="sub mono">short_bearing_force → <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan> ; 편심 마찰 토크</text>
+
+        <path d="M320 115 L348 115" class="arrow" marker-end="url(#ah2)"/>
+        <path d="M650 115 L678 115" class="arrow" marker-end="url(#ah2)"/>
+        <path d="M170 150 L170 178" class="arrow" marker-end="url(#ah2)"/>
+        <text x="180" y="170" class="lbl"><tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan>, φ (랜드 위치)</text>
+
+        <rect x="20" y="182" width="960" height="378" class="grp"/>
+        <text x="34" y="204" class="ttl">4  조각 k = IN, 그다음 OUT — 각 조각마다</text>
+        <text x="34" y="222" class="sub"><tspan font-style="italic">e</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> − <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan> (곡면 편심, 회전 프레임) · 접근 δ = shift − side·<tspan font-style="italic">x</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan>, 활주 ẏ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> (평면, 월드 프레임)</text>
+
+        <rect x="34" y="236" width="300" height="118" class="box f"/>
+        <text x="48" y="256" class="ttl">4a 곡면 유막 — 1-D Reynolds</text>
+        <text x="48" y="274" class="sub">랜드 = rotor_land_interval(φ) ∩ 조각면 106°</text>
+        <text x="48" y="290" class="sub">open_film_interval: 닫힌 구간은 영역에서 제외</text>
+        <text x="48" y="306" class="sub">양 끝 가스압: 채널 4.0 MPa / 마우스 챔버압</text>
+        <text x="48" y="322" class="sub">캐비테이션 floor 0 MPa (절대) · 스퀴즈 포함</text>
+        <text x="48" y="342" class="sub mono">arc_film_force → <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan>, 전단력·모멘트</text>
+
+        <rect x="350" y="236" width="300" height="118" class="box c"/>
+        <text x="364" y="256" class="ttl">4b 곡면 접촉 — Greenwood-Tripp</text>
+        <text x="364" y="274" class="sub">진짜 간극 h = gap − (<tspan font-style="italic">e</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">x</tspan></tspan><tspan dy="-3.2">​</tspan> cos β + <tspan font-style="italic">e</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">y</tspan></tspan><tspan dy="-3.2">​</tspan> sin β)</text>
+        <text x="364" y="290" class="sub">랜드 전체에서 적분 (닫힌 구간 포함)</text>
+        <text x="364" y="306" class="sub"><tspan font-style="italic">p</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp</tspan></tspan><tspan dy="-3.2">​</tspan> ~ K E′ √(σ/β) F₅/₂(h/σ)</text>
+        <text x="364" y="322" class="sub">법선 → 반경 방향 · 경계마찰 μ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan> = 0.10</text>
+        <text x="364" y="342" class="sub mono">_curved_asperity_contact → <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp,</tspan><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+
+        <rect x="666" y="236" width="300" height="118" class="box g"/>
+        <text x="680" y="256" class="ttl">4e 가스 스트립 5개</text>
+        <text x="680" y="274" class="sub">유막이 없는 표면: 원통면 양 끝 스트립,</text>
+        <text x="680" y="290" class="sub">필렛 2개, 평면 건조 끝</text>
+        <text x="680" y="306" class="sub">각 스트립은 마주한 개구의 압력 (리세스/챔버)</text>
+        <text x="680" y="322" class="sub">→ 표면이 닫혀 균일압이면 순힘 0</text>
+        <text x="680" y="342" class="sub mono">uniform_pressure_segment → <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas,</tspan><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+
+        <rect x="34" y="368" width="300" height="118" class="box f"/>
+        <text x="48" y="388" class="ttl">4c 평면 유막 — 1-D Reynolds 슬라이더</text>
+        <text x="48" y="406" class="sub">h(s) = (<tspan font-style="italic">c</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">f</tspan></tspan><tspan dy="-3.2">​</tspan> − δ) + s·φ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan>, 젖은 길이 = 베인 직선 플랭크</text>
+        <text x="48" y="422" class="sub">양 끝: 리세스 4.0 MPa → 자기 챔버압</text>
+        <text x="48" y="438" class="sub">Couette + Poiseuille + 스퀴즈, 같은 floor</text>
+        <text x="48" y="454" class="sub">법선은 베인에서 밀어냄 (u = (cos, sin)(arc_center))</text>
+        <text x="48" y="474" class="sub mono">flat_slider_film → <tspan font-style="italic">N</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">f</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">f</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+
+        <rect x="350" y="368" width="300" height="118" class="box c"/>
+        <text x="364" y="388" class="ttl">4d 평면 접촉 + 마찰</text>
+        <text x="364" y="406" class="sub">G-T on 평면 (같은 σ, E′) → 법선 + 자세 복원 모멘트</text>
+        <text x="364" y="422" class="sub">평면 마찰 = Couette 전단 + μ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan>·<tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp</tspan></tspan><tspan dy="-3.2">​</tspan> (활주 반대)</text>
+        <text x="364" y="438" class="sub">곡면 마찰 = 랜드 Couette 전단 + μ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan>·<tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp,</tspan><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> (스윙 반대)</text>
+        <text x="364" y="454" class="sub">마찰은 힘이자 <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> 모멘트 (레버 flat_offset, <tspan font-style="italic">R</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan>)</text>
+        <text x="364" y="474" class="sub mono">_flat_tangential_on_piece, shear_force</text>
+
+        <rect x="666" y="368" width="300" height="118" class="box o"/>
+        <text x="680" y="388" class="ttl">4f 조각 운동방정식</text>
+        <text x="680" y="408" class="sub"><tspan font-style="italic">m</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> ẍ<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp,</tspan><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">N</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">f</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp,</tspan><tspan font-style="italic">f</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas,</tspan><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">fric</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+        <text x="680" y="426" class="sub"><tspan font-style="italic">I</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> φ̈<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">f</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas,</tspan><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">fric</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+        <text x="680" y="446" class="sub"><tspan font-style="italic">m</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> = 6.34 g, <tspan font-style="italic">I</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">p</tspan></tspan><tspan dy="-3.2">​</tspan> ≈ 2.7e−7 kg·m²</text>
+        <text x="680" y="470" class="sub">→ 가속도 3개 (조각당)</text>
+
+        <path d="M334 295 L348 295" class="arrow" marker-end="url(#ah2)"/>
+        <path d="M334 427 L348 427" class="arrow" marker-end="url(#ah2)"/>
+        <path d="M650 295 L664 295" class="arrow" marker-end="url(#ah2)"/>
+        <path d="M650 427 L664 427" class="arrow" marker-end="url(#ah2)"/>
+        <path d="M816 354 L816 366" class="arrow" marker-end="url(#ah2)"/>
+
+        <rect x="34" y="500" width="932" height="48" class="box c"/>
+        <text x="48" y="520" class="ttl tc">롤러로 되돌아가는 반작용</text>
+        <text x="48" y="538" class="sub">−(<tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">asp,</tspan><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> + 곡면 전단 + 곡면 경계마찰) 을 <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan>에 · 그 모멘트 (<tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g</tspan></tspan><tspan dy="-3.2">​</tspan> − <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan>) × (−F) 와 전단 모멘트를 롤러 자세식에 누적</text>
+        <path d="M184 486 L184 498" class="arrow back" marker-end="url(#ahc)"/>
+        <path d="M500 486 L500 498" class="arrow back" marker-end="url(#ahc)"/>
+
+        <path d="M500 560 L500 578" class="arrow" marker-end="url(#ah2)"/>
+
+        <rect x="20" y="582" width="460" height="70" class="box c"/>
+        <text x="34" y="602" class="ttl">5  실린더–롤러 시일 접촉</text>
+        <text x="34" y="620" class="sub">침투 = |<tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">b</tspan></tspan><tspan dy="-3.2">​</tspan>| − e 를 Hertz 선접촉으로 법선 <tspan font-style="italic">N</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan> (실린더 높이 21 mm)</text>
+        <text x="34" y="638" class="sub mono">hertz_line_contact_force_n · Coulomb μ=0.10 → <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">seal</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">seal</tspan></tspan><tspan dy="-3.2">​</tspan> = −<tspan font-style="italic">R</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan> μ <tspan font-style="italic">N</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+
+        <rect x="520" y="582" width="460" height="70" class="box o"/>
+        <text x="534" y="602" class="ttl">6  롤러 운동방정식</text>
+        <text x="534" y="620" class="sub"><tspan font-style="italic">m</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan> ë<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan> + Σ(−<tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan>) + <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">seal</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">m</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan> ω² <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+        <text x="534" y="638" class="sub"><tspan font-style="italic">I</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan> δφ̈<tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan> = <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas</tspan></tspan><tspan dy="-3.2">​</tspan> + <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">fric,</tspan><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan> + Σ 부시 모멘트 + <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">seal</tspan></tspan><tspan dy="-3.2">​</tspan> − <tspan font-style="italic">I</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">r</tspan></tspan><tspan dy="-3.2">​</tspan> φ̈<tspan dy="3.2" font-size="8.5"><tspan font-style="normal">ref</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+        <path d="M480 617 L518 617" class="arrow" marker-end="url(#ah2)"/>
+
+        <path d="M750 652 L750 678" class="arrow" marker-end="url(#ah2)"/>
+        <rect x="20" y="682" width="960" height="60" class="box n"/>
+        <text x="34" y="704" class="ttl">출력: 가속도 9개 → BDF 다음 스텝</text>
+        <text x="34" y="724" class="sub">rtol 1e−5 · 위치 atol 1e−10 (저널 1e−11), 속도 atol 1e−6 (스퀴즈 막의 ~3e−8 s 고유시간을 넘어서기 위해 느슨하게) · 샘플 시각(180/회전)에서는 want_films로 유막 진단도 함께 기록</text>
+      </svg>

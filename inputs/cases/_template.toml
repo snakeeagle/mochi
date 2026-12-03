@@ -1,0 +1,18 @@
+# 새 케이스 틀. 복사해 cases/<이름>.toml 로 만들고 registry.toml 의 version 을 올린 뒤
+# CHANGELOG.md 에 쓰고 python tools/check_inputs.py --lock.
+#
+# 압력은 셋 중 하나의 단위로 준다 (키 이름이 단위):
+#   <port>_kgf_cm2_a  절대압 kgf/cm²A   → Pa = 값 × 98066.5
+#   <port>_kgf_cm2_g  게이지압 kgf/cm²G → Pa = (값 + 1 atm) × 98066.5, 1 atm = 101325 / 98066.5 kgf/cm²
+#   <port>_pa         절대압 Pa
+# port 는 suction, discharge, recess. 크랭크 쪽이 아직 없으면 recess 키를 빼고 note 에 적는다.
+
+label = "케이스 이름 (그림·표에 나가는 이름)"
+status = "active"                 # active | recorded (기록만, 적용 안 함) | retired
+suction_kgf_cm2_g = 0.0
+discharge_kgf_cm2_g = 0.0
+recess_kgf_cm2_g = 0.0
+polytropic_exponent = 1.10        # R22 실기체 등엔트로피선에서 정한 유효 지수
+speeds_rpm = [3600]               # 이 케이스로 돌리는 회전수
+source = "누가, 언제, 어디서 (시험 시트, 사용자 확인 YYYY-MM-DD)"
+note = ""

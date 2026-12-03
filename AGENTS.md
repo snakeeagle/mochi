@@ -91,6 +91,15 @@ See `CONTRIBUTING.md` for the complete human workflow.
 - Make convergence tolerances and failure visible. Do not silently return an
   unconverged state.
 
+- Input values are edited in `inputs/` only. Do not put numbers in `src` or `scripts`;
+  after an edit bump the version, add a `inputs/CHANGELOG.md` entry and run
+  `PYTHONPATH=src python tools/check_inputs.py --lock`.
+- A new script gets one line in `scripts/INDEX.md`. Do not re-write coordinate or gap
+  formulas in it; import them from `src`.
+- A new load term is recorded in the load ledger (`frames.LoadTerm`) where it is added to the
+  equations; coordinate, gap and slip formulas are imported from `mochi.common.frames`.
+- A finished one-off script moves to `archive/scripts/<group>/` with its reason in the README.
+
 ## Python conventions
 
 - Support Python 3.11 and newer on Windows and Linux.
@@ -129,6 +138,9 @@ See `ARCHITECTURE.md` before adding a new top-level module.
 - Update `ARCHITECTURE.md` when module ownership or data flow changes.
 - Update `PLAN.md` when scope or milestones change; retain completed history.
 - Append a meaningful entry to `CHANGES.md` for substantive changes.
+- Reports, decks and figure text follow `docs/plotting_conventions.md` §5:
+  one font (Times New Roman / Arial) and symbols typeset as LaTeX from
+  `docs/notation.md`, never underscore identifiers in prose.
 
 ## Generated and local files
 

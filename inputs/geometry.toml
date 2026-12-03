@@ -1,0 +1,60 @@
+# 형상. 도면 단위(mm, deg)는 키 이름에 그대로 밝힌다. src 는 mm 값에 MM(1e-3)을 곱해 쓴다.
+# 운전 회전수는 형상이 아니라 운전 케이스(cases/)에 있다.
+
+[rotary]                          # mochi.common.geometry.RotaryGeometry.default()
+cylinder_id_mm = 77.0             # 공칭; 측정 77.012 (V#1). 접선 조건 e = (ID − OD)/2 유지
+rotor_od_mm = 68.0                # 공칭; 측정 68.002 (V#2)
+eccentricity_mm = 4.5
+cutout_diameter_mm = 16.001       # 롤러 홈 지름 (도면 2026-10-01). 반경 = 0.5 × 이 값
+cutout_offset_mm = 25.0           # 롤러 중심 → 홈 중심
+vane_width_mm = 7.998             # 측정, 실린더 V#1 베인
+vane_tip_distance_at_top_mm = 9.0
+cylinder_height_mm = 21.0         # 축 방향 높이 (협력사 2026-07-16)
+vane_cylinder_fillet_mm = 2.1     # 베인 옆면과 보어 사이 응력 완화 필렛 (2026-07-23)
+vane_tip_fillet_mm = 1.5          # 베인 끝 모서리 라운드
+source = "협력사 치수 2026-07-16/20/23, 도면 2026-10-01; PHYSICS.md 3.3"
+
+[ports]                           # 베인 중심선에서 크랭크각 방향으로 잰 각 (PHYSICS.md 3.4)
+suction_seal_angle_deg = 10.4
+compression_start_angle_deg = 27.7
+discharge_port_span_deg = 7.2
+recompression_angle_deg = 13.2
+source = "협력사 2026-07-20"
+
+[mouth]                           # mochi.common.geometry.MouthGeometry.default(), 각은 롤러 중심 기준
+flat_start_deg = 34.8
+flat_end_deg = 13.4
+flat_end_radius_mm = 33.657
+outlet_tangent_deg = 13.0
+inlet_sweep_deg = 102.2
+outlet_sweep_deg = 92.6
+lip_radius_mm = 1.5
+blend_radius_mm = 1.0
+source = "확정 치수 2026-07-20"
+
+[swing_bush]                      # mochi.common.geometry.SwingBush
+outer_diameter_mm = 15.944        # piece_outer_radius = 0.5 × 이 값
+piece_thickness_mm = 3.980        # R_p − d_f; flat_offset = 0.5 × 지름 − 이 값
+fillet_radius_mm = 0.500
+piece_shift_mm = 0.020            # 기준 위치만 정함 (두 막 간극에서 상쇄)
+source = "2026-07-20, 도면 2026-10-01 개정; PHYSICS.md 3.3"
+
+[axial_bands]                     # mochi.common.geometry.AxialBands (계단 베인)
+full_vane_depth_mm = 15.4
+ledge_thickness_mm = 2.4
+source = "PHYSICS.md 3.3"
+
+[groove]                          # mochi.common.rigid_body: 롤러 홈의 두 열림 (홈 축 기준 반각)
+mouth_half_angle_deg = 48.5       # 챔버 쪽 개구
+channel_half_angle_deg = 45.0     # 크랭크 쪽 채널
+source = "PHYSICS.md 3.3"
+
+[journal]                         # 크랭크 핀 저널 (mochi.common.journal)
+diameter_m = 28.236e-3            # 핀 지름; 반경 = 0.5 × 이 값
+length_m = 21.0e-3
+clearance_m = 11.0e-6             # 반경 유격
+source = "도면 2026-10-01 (지름 28.4 → 28.236 mm, 유격 가정 15 → 11 µm)"
+
+[axial]                           # 부시 축 방향 간극 (mochi.common.films)
+clearance_per_side_m = 0.0085e-3  # 한쪽; 부시 높이 = 실린더 높이 − 양쪽
+source = "PHYSICS.md 3.6"

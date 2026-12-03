@@ -72,7 +72,7 @@ The supplied geometry is:
 | $e$ | rotor-center eccentricity | 4.5 mm |
 | $r_h$ | circular-cutout radius | 8.0 mm |
 | $L$ | rotor-center to cutout-center distance | 25.0 mm |
-| $w_v$ | vane width | 8.0 mm |
+| $w_v$ | vane width | 7.998 mm (measured, cylinder V#1; was 8.0 nominal until 2026-10-04) |
 | $a_v$ | rotor-center to vane-tip distance at the top position | 9.0 mm |
 | $H_c$ | cylinder axial height | 21.0 mm |
 | $f$ | physical rotation frequency | 30 Hz = 1800 rpm |
@@ -327,7 +327,7 @@ boundary-condition rule for later gas-force models, not a full
 thermodynamic compression model; pressure forces on the rotor and vane are
 not yet implemented.
 
-### 3.3 Axial structure: stepped vane, rotor recess channel, swing bush
+### 3.3 Axial structure: stepped vane, rotor crank-side channel, swing bush
 
 The vane is one piece with the cylinder and stepped in the axial direction;
 the rotor carries a matching recessed channel. Supplied dimensions
@@ -343,21 +343,21 @@ the rotor carries a matching recessed channel. Supplied dimensions
 | vane-root blend into the bore (both flanks) | R2.1 mm (supplied 2026-07-23) |
 | vane-tip corner round (both corners) | R1.5 mm (leaves a 5.0 mm tip flat) |
 | rotor base thickness | 21.0 mm |
-| rotor recess-channel thickness | 14.7 mm |
-| recess depth per side | (21 − 14.7)/2 = 3.15 mm |
-| recess-channel width, centered on the circular groove | $8\sqrt{2}\approx11.31$ mm |
-| recess-channel extent | rotor center to the circular groove, joining the groove arc without interruption |
-| ledge-to-recess axial clearance | 3.15 − 2.4 = 0.75 mm per side |
+| rotor crank-side-channel thickness | 14.7 mm |
+| crank-side channel depth per side | (21 − 14.7)/2 = 3.15 mm |
+| crank-side-channel width, centered on the circular groove | $8\sqrt{2}\approx11.31$ mm |
+| crank-side-channel extent | rotor center to the circular groove, joining the groove arc without interruption |
+| ledge-to-crank side axial clearance | 3.15 − 2.4 = 0.75 mm per side |
 | rotor OD flat (**inlet side only**), at the rotor center | starts at 34.8° on the OD, ends at 13.4° at radius 33.657 mm |
 | OD flat length / maximum OD reduction | 12.566 mm / 0.773 mm |
-| outlet-side mouth start | lip tangent to the OD at 13° (original design, no flat) |
-| mouth radial extent | groove circle to the rotor OD, through the full axial height |
+| outlet-side chamber-side opening start | lip tangent to the OD at 13° (original design, no flat) |
+| chamber-side opening radial extent | groove circle to the rotor OD, through the full axial height |
 | lip radii (both sides) | R1.5 leaving the OD, R1.0 entering the groove |
 | inlet lip (tangent-continuous) | flat end → R1.5 (102.2°) → 0.399 mm straight → R1.0 (52.62°) → groove at 47.74° |
 | outlet lip (tangent-continuous) | OD tangent → R1.5 (92.6°) → 0.744 mm straight → R1.0 (52.43°) → groove at 47.97° |
-| recess-space pressure (absolute, fixed for now) | 4.0 MPa |
+| crank-space pressure (absolute; crank space → external system) | 4.0 MPa |
 
-**The mouth is asymmetric.** The inlet side is anchored by the OD flat
+**The chamber-side opening is asymmetric.** The inlet side is anchored by the OD flat
 (34.8° on the OD to 13.4° at radius 33.657 mm) and a 102.2° first sweep;
 the outlet side keeps the original design, with the lip tangent to the OD
 at 13° and a 92.6° first sweep. Both use R1.5 leaving the OD and R1.0
@@ -372,7 +372,7 @@ the vane flank subtends about 34.2° at the groove center and the rotor
 tilts up to 10.4° relative to the vane, totalling 44.6° with a 3.1° margin
 on the tighter (inlet) side. The narrow drawn slot of the current GUI
 contour ($w_s=w_v+1$ mm with lip fillets, Section 3) is a display
-simplification of this mouth and its update is planned.
+simplification of this chamber-side opening and its update is planned.
 
 **Bore clearance:** the profile's maximum radius is exactly the rotor OD —
 reached where the inlet flat begins at 34.8° and along the outlet lip's
@@ -411,11 +411,17 @@ essentially unchanged. The round is carried in `kinematics.vane_tip_round`.
 The apparent vane-rotor overlap in the planar drawing is resolved axially:
 the full-thickness vane segment always stays within the circular-groove
 span, and the thin ledges travel inside the rotor's recessed channel. The
-recess spaces above and below the thin rotor section are sealed by the
-full-height rotor, the swing bush, and the vane; their pressure is fixed at
-4.0 MPa absolute (`RECESS_PRESSURE_PA`, not yet used in any computation)
-until the swing-bush pressure boundary conditions are examined. Oil-film
-leakage across these seals is acknowledged and neglected until then.
+crank-side spaces above and below the thin rotor section are sealed by the
+full-height rotor, the swing bush, and the vane; their pressure is 4.0 MPa
+absolute (`RECESS_PRESSURE_PA`) — the pressure of the crank space they open
+to, which is itself connected to the 4.0 MPa system outside the compressor
+(user, 2026-09). It is **the absolute reference both bush films are solved
+against** and the pressure at the crank-side-channel end of the curved film's
+sealing land (Section 4.11), no longer the unused placeholder this note once
+called it. Sitting above the 3.24 MPa discharge port, it is the highest
+pressure either bush film touches at any crank angle, so the Poiseuille bias
+runs crank side→chamber-side opening over the whole cycle and never reverses sign. Oil-film
+leakage across these seals is acknowledged and neglected.
 
 **Swing-bush placement and clearances (supplied 2026-07-20):** the swing
 bush consists of two half-moon pieces riding in the $\varnothing16$ groove
@@ -451,6 +457,24 @@ side (inlet or outlet) opens both faces to a uniform 0.010 mm:
 The 0.020 mm offset is exactly the midpoint of the free-play interval
 (flat contact at 0.010 mm, groove contact at 0.030 mm), which is why both
 films equalize at 0.010 mm — the supplied numbers are mutually consistent.
+
+**Revision 2026-10-01 (design drawing).** The table above is the 2026-07-20 supply;
+the code now carries the drawing values:
+
+- Groove diameter Ø16.001 mm, so $R_g = 8.0005$ mm.
+- Piece diameter Ø15.944 mm, so $R_p = 7.972$ mm.
+- Piece thickness unchanged at 3.980 mm, so $d_f = 3.992$ mm.
+- Bush height unchanged at 20.983 mm.
+
+That gives $c_c = R_g - R_p = 28.5$ µm, an arc half-angle of 53.05° (unchanged to two
+decimals), and $L_f = 11.942$ mm. The free-play interval becomes 0.008 mm (flat contact)
+to 0.0285 mm (groove contact), whose midpoint is 0.01825 mm.
+
+The 0.020 mm offset is kept, because it fixes only the **reference** position. It cancels
+from the flat film ($h_f = c_f - \delta_k = d_f - w_v/2 + \mathrm{side}_k\,x_{p,k}$), and the
+curved film reads $O_p - O_h$ directly. So at the reference the films are 12 µm (flat) and
+8.5 µm (curved) rather than 10/10, while the dynamics places the pieces where force balance
+puts them. Masses and inertias are unchanged (not re-derived from the drawing).
 The rotor's ±10.37° tilt does not change these films
 to first order, because the groove is axisymmetric about its center and
 the flat face merely slides along the vane. The bush translates along the
@@ -459,23 +483,23 @@ at 30 Hz) while the rotor oscillates ±10.37° about it (up to 33.9 rad/s).
 Derived geometric conditions:
 
 - **Capture:** a piece is 7.970 − 3.990 = 3.980 mm thick radially, while the
-  mouth opening measured on the groove circle — from the vane face to the
+  chamber-side opening measured on the groove circle — from the vane face to the
   lip's groove blend at 48.5° — is only 2.573 mm, so a piece cannot pass
-  through the mouth. Angularly, the piece's cylindrical face reaches 37.07°
+  through the chamber-side opening. Angularly, the piece's cylindrical face reaches 37.07°
   from the groove center (the fillet starts there and the flat ends at
   33.89°) against the groove wall starting at 48.5°, leaving 1.07° of
   overlap even at the extreme 10.37° tilt.
-- **Lip clearance:** the mouth lip stays outside the groove circle, so the
+- **Lip clearance:** the chamber-side lip stays outside the groove circle, so the
   bush-to-lip clearance equals the bush-to-groove radial clearance; no
   separate condition arises.
-- **Sealing land:** the groove wall runs from the mouth's blend at 48.5° to
+- **Sealing land:** the groove wall runs from the chamber-side opening's blend at 48.5° to
   the channel opening at 135°, so the film land against full-height rotor
   material is 86.5° wide. The piece's cylindrical face (37.07°–142.93°)
   covers that land throughout the cycle except near the extreme positive
   tilt, where the land's far end runs onto the piece's fillet and the
   effective land narrows to 84.07° (at θ = 90°, tilt 10.37°).
-- **Sealing height:** the recess channel meets the groove over ±45° of its
-  circumference, where the 3.15 mm recess bands (4.0 MPa absolute) end on
+- **Sealing height:** the crank-side channel meets the groove over ±45° of its
+  circumference, where the 3.15 mm crank-side bands (4.0 MPa absolute) end on
   the bush OD. The bush must fill the full 21 mm height (minus its axial
   clearance) or the 4 MPa space would leak past it; this contact presses
   the bush toward the vane.
@@ -487,7 +511,7 @@ Derived geometric conditions:
 With the clearances supplied, the remaining bush-related open item is its
 pressure boundary conditions (Section 9). The planar chamber model of
 Section 3.1 keeps using the rotor OD silhouette, and the vane bottom it
-references is the ledge tip; the free gas space inside the mouth opening is
+references is the ledge tip; the free gas space inside the chamber-side opening is
 a neglected volume of that approximation. Section 3.4 now measures that
 space directly (24.0 mm² at top dead center, of the same order as the 30 mm²
 estimate recorded here) and shows it is the entire clearance volume of the
@@ -563,9 +587,9 @@ boundary instead: the rotor contour of Section 3.3, both swing-bush pieces,
 and the stepped vane.
 
 Occupancy is evaluated on a square grid over the bore. The rotor material is
-the outside-diameter disc minus the mouth cavity, where the cavity is the
-polygon closed by the short outside-diameter arc across the mouth, the inlet
-flat, and the mouth path through both lips and the groove. Each free cell
+the outside-diameter disc minus the chamber-side cavity, where the cavity is the
+polygon closed by the short outside-diameter arc across the chamber-side opening, the inlet
+flat, and the chamber-side path through both lips and the groove. Each free cell
 carries an axial height: the full cylinder height in general, zero under the
 full-thickness vane segment, and the 16.2 mm open gap between the ledges
 below it. The chamber split follows Section 3.1 — suction runs clockwise
@@ -576,9 +600,9 @@ Assumptions:
 - The swing bush holds a fixed attitude and only translates with the groove
   center. The rotor's $\pm 10.37^\circ$ relative tilt is not applied to it.
 - The 0.010 mm bush films against the vane and the groove are treated as
-  filled. The bush therefore seals the 4.0 MPa recess spaces away from the
+  filled. The bush therefore seals the 4.0 MPa crank-side spaces away from the
   chamber gas, and those spaces carry no chamber volume.
-- The mouth runs through the full axial height (Section 3.3).
+- The chamber-side opening runs through the full axial height (Section 3.3).
 
 Results at the supplied geometry:
 
@@ -587,7 +611,7 @@ Section 3.3 included:
 
 | Quantity | Value |
 |---|---:|
-| mouth cavity free area at top dead center | 24.0 mm² |
+| chamber-side cavity free area at top dead center | 24.0 mm² |
 | total gas volume at top dead center | 22.02 cm³ |
 | same by the circular-rotor approximation | 21.52 cm³ (−2.3 %) |
 | **clearance volume, trapped at $2\pi-\delta$** | **0.165 cm³** |
@@ -595,9 +619,9 @@ Section 3.3 included:
 
 The clearance volume is a derived quantity, not a supplied one, and it lands
 inside the 0.1–0.5 cm³ band the pressure rule set asks for. **The dead
-volume of this machine is the rotor mouth itself, not a separate discharge
-recess:** at $2\pi-\delta$ the trapped discharge gas lies inside the mouth
-cavity. Because the mouth never closes, no artificial volume floor is needed
+volume of this machine is the rotor chamber-side opening itself, not a separate discharge
+recess:** at $2\pi-\delta$ the trapped discharge gas lies inside the chamber-side opening
+cavity. Because the chamber-side opening never closes, no artificial volume floor is needed
 to keep the recompression finite. Without the vane-root blend the clearance
 would be 0.193 cm³; the blend removes about 0.028 cm³ of full-height gas
 between the vane flanks and the bore (Section 3.3).
@@ -633,7 +657,7 @@ leakage is neglected, and leakage is exactly what limits an over-compression
 spike in a real machine. It is reported because the crank angle of the
 over-compression peak is what a later bush-load model needs.
 
-Because the mouth cavity adds volume that the outside-diameter disc
+Because the chamber-side cavity adds volume that the outside-diameter disc
 discards, the port-timed compression pressures run about 7 % below the
 Section 3.2 rule at mid-stroke (1.73 MPa against 1.86 MPa at 180°). The two
 rules are kept side by side: Section 3.2 remains the accepted constant
@@ -674,7 +698,7 @@ $P_\text{ind} = 738$ W. Convergence with sample count is better than $0.1\%$.
 This is a derived quantity on the prescribed pressure/volume boundary
 conditions, not a transient thermodynamic solution: leakage, heat transfer, and
 mechanical losses are excluded (the bush-film loss is estimated in Section 3.6).
-Implemented in `mochi.indicated_work`.
+Implemented in `mochi.common.chamber`.
 
 **Validation — thermodynamic cross-check (no experimental P-V diagram).** No
 directly comparable measured indicator diagram exists for this machine and point,
@@ -697,7 +721,7 @@ power routes agree at $738$ vs $735$ W — an independent confirmation of the P-
 number with no measured diagram. Both are the reversible **isentropic-ideal**
 lower bound (the full-displacement, $\eta_v=1$ bound is $781$ W); a real indicator
 diagram is +15–40 % higher through valve (Section 3.8), throttling, and
-heat-transfer losses. Implemented in `mochi.thermo_check`
+heat-transfer losses. Implemented in `mochi_legacy.thermo_check`
 (`isentropic_cross_check`).
 
 ### 3.6 Swing-bush lubrication film
@@ -723,7 +747,7 @@ $0.27$ m/s) — **not** the shaft speed, because the bush moves with the groove.
 
 Each film is a one-dimensional incompressible thin film. With a uniform gap,
 mass conservation makes the flux constant and the pressure linear between the
-two end pressures $p_a$ (chamber end) and $p_b$ (recess end):
+two end pressures $p_a$ (chamber end) and $p_b$ (crank end):
 
 $$p(x) = p_a + (p_b-p_a)\frac{x}{L}, \qquad
 \tau = \frac{\mu U}{h}, \qquad
@@ -734,9 +758,9 @@ carries the gas load as the linear (Poiseuille) pressure set by the boundary
 pressures, and $q$ is the leakage flux per unit width (Couette drag minus
 Poiseuille back-flow). **A pure Couette film generates no load-bearing pressure
 of its own** — the pressure field comes entirely from the gas boundary
-conditions. The boundary conditions are the chamber pressure at the mouth/OD
+conditions. The boundary conditions are the chamber pressure at the chamber-side opening/OD
 end (the suction pressure on the IN piece, the compression pressure on the OUT
-piece, Section 3.4) and the $4.0$ MPa recess pressure `RECESS_PRESSURE_PA` at
+piece, Section 3.4) and the $4.0$ MPa crank-side pressure `RECESS_PRESSURE_PA` at
 the inner end; this is the first use of that constant. Their exact film-edge
 assignment is a first-cut modelling choice (Section 9 open item), so the end
 pressures are exposed as parameters.
@@ -749,7 +773,7 @@ indicated power), and the leakage is of order $0.1$ mL/s. **Validity:** the
 uniform-gap assumption means no hydrodynamic (wedge) load — a Reynolds/
 eccentricity model would be needed for that; the fixed-attitude and 10 µm
 uniform-film assumptions are the Section 9 open items. Implemented in
-`mochi.bush_film`.
+`mochi.common.films`.
 
 ### 3.7 Gap leakage and volumetric efficiency
 
@@ -760,7 +784,7 @@ leakage orifice** from the compression/recompression chamber to the suction side
 and integrates the chamber **mass balance** over one revolution — capping the
 spike and yielding the **volumetric efficiency**. It is a *parallel* model; the
 accepted `port_timed_pressures` baseline is untouched (as §3.2 and §3.4 sit side
-by side). Implemented in `mochi.leakage`.
+by side). Implemented in `mochi_legacy.leakage`.
 
 **Mass-scaled polytropic pressure.** The model has no absolute temperature, so
 the mass balance keeps the polytropic form. A chamber sealed at $(p_{ref},
@@ -807,7 +831,7 @@ re-expansion alone gives $\eta_v = 0.94$, and the $5\,\mu$m leak lowers it to
 $0.92$ (both within the typical R410A rotary $0.85$–$0.95$). **Validity:**
 single lumped orifice with an assumed gap; mass-scaled polytropic (no energy
 equation); leak to suction only (discharge-side backflow and the reed valve not
-modelled). Implemented in `mochi.leakage` (`orifice_mass_flow`, `leaky_cycle`).
+modelled). Implemented in `mochi_legacy.leakage` (`orifice_mass_flow`, `leaky_cycle`).
 
 ### 3.8 Discharge reed valve and overpressure
 
@@ -818,7 +842,7 @@ through the geometric port opening the rotor-cylinder contact closes over the
 last few degrees. Adding the valve to the leakage mass balance (Section 3.7) lets
 the pressure **float** during delivery, so the finite, shrinking port area
 produces a physical **discharge overpressure**. This is a *parallel* model on top
-of Section 3.7; the baselines are untouched. Implemented in `mochi.reed_valve`.
+of Section 3.7; the baselines are untouched. Implemented in `mochi_legacy.reed_valve`.
 
 **Quasi-static check valve.** The reed opens at $p_{dis}(1+f_v)$ (the 5% valve
 rise of Section 3.4 as the spring preload) and vents to the line through the
@@ -859,7 +883,7 @@ limited only by leakage (Section 3.7), confirming the Section 3.7 finding. The
 volumetric efficiency is $\eta_v\approx 0.96$ (clearance-limited; the overpressure
 is a **work** loss, not a mass loss). **Validity:** no reed inertia/flutter/back-
 flow; geometric port area with an assumed discharge coefficient; mass-scaled
-polytropic. Implemented in `mochi.reed_valve` (`valved_cycle`).
+polytropic. Implemented in `mochi_legacy.reed_valve` (`valved_cycle`).
 
 ## 4. Bodies, frames, and degrees of freedom
 
@@ -873,7 +897,7 @@ dynamics interface for later freed degrees of freedom.
 |---|---|---:|
 | Cylinder assembly (bore, stepped vane, ports, end plates) | ground; carries the global frame | 0 |
 | Crankshaft (eccentric journal, axis through $O$) | drive | 1 ($\theta$) |
-| Rotor (OD 68 mm, circular groove, recess channel) | compression | 3 ($x_r$, $y_r$, $\phi$) |
+| Rotor (OD 68 mm, circular groove, crank-side channel) | compression | 3 ($x_r$, $y_r$, $\phi$) |
 | Swing bush (in the rotor groove, wraps the vane) | rotor-vane interface | 3 |
 | Gas | massless pressure boundary condition (Section 3.2) | — |
 
@@ -1022,17 +1046,45 @@ circular-rotor $-\oint p\,\mathrm{d}V$ to one part in $10^6$, and the implied
 power $715$ W is within $3\%$ of the $738$ W Section 3.5 headline; the residual
 is the circular-rotor vs true-geometry ($22$ cm³) volume gap.
 
-**True-geometry refinement (mouth-aware).** The $3\%$ gap is closed by integrating
+**True-geometry refinement (chamber-side opening-aware).** The $3\%$ gap is closed by integrating
 the force and torque over the *same* shape the pressure and volume already use --
-the real rotor contour of Section 3.3 (`rotor_profile`), including the **mouth**
+the real rotor contour of Section 3.3 (`rotor_profile`), including the **chamber-side opening**
 cavity the circular disc discards. Two facts change:
 
 * *Force.* The pressure is integrated over the true material boundary (OD arc plus
-  the gas-wetted mouth walls, skipping spans a bush piece seals or the vane covers,
-  by the same predicates as the Section 3.4 volume). The mouth cavity gas presses
-  the lips outward and **lowers the net rotor load $\sim20\%$** below the OD-disc
-  closed form (at $\theta=235^\circ$, $2.28$ kN vs $3.01$ kN); a grid-converged
-  raster integral of the identical cell classification confirms it to $<1\%$.
+  the gas-wetted chamber-side opening walls, skipping spans the vane covers). The chamber-side cavity gas
+  presses the lips outward and, with the groove arc at chamber gas, lowered the net
+  rotor load $\sim20\%$ below the OD-disc closed form (at $\theta=235^\circ$, $2.28$ kN
+  vs $3.01$ kN, R410A rig); a grid-converged raster integral of the identical cell
+  classification confirms it to $<1\%$.
+
+* *Groove arc (2026-11-26).* The groove arc (radius $R_g$, 264.3° of material; the chamber-side opening
+  takes the rest) is split by what faces it, in O_h world angles at the prescribed pose
+  (`groove_arc_regions`): the two **wetted lands** $\Gamma_w$ (rotor land
+  `rotor_land_interval` $\cap$ piece face, 84.5–86.5° each, 170.7–173.0° together), the
+  **channel side** $\Gamma_{ch}$ between the lands' channel ends (the groove bottom, at the
+  crank-side pressure), and the two **chamber sides** $\Gamma_m$ (at that piece's chamber: IN
+  suction, OUT compression). Off the lands this is the same mapping the pieces' own face
+  strips and fillets use, so both walls of a gap see one gas. On the lands the pressure is
+  model-dependent (`land_mode`, fixed by the model, not a user switch): the 9-DOF film model
+  (`"film"`) leaves it to the curved-film reaction and adds only the closure share
+  $(R_gH-R_pH_f)$ of the linear profile (0.5 %), the film-less contact models and the
+  stand-alone rotor models (`"linear"`) carry the linear crank side→chamber profile in full.
+  The groove arc is integrated exactly (`groove_arc_gas_load`); the force is radial
+  through $O_h$, so its moment about $O_b$ is $(O_h-O_b)\times\mathbf F$.
+
+  Until 2026-11-26 the groove arc took the bore-angle rule of the rest of the contour, with a
+  "covered by a piece" skip (`SwingBush.occupies`) that **never fired**: the groove circle
+  lies outside the piece outline by the curved clearance (28.5 µm > the 20 µm shift), which
+  has been so since the curved gap exceeded the shift. That counted the wetted land twice
+  in the 9-DOF model (film reaction + chamber gas) and put chamber gas instead of the crank side
+  on the groove bottom in both models. Results before 2026-11-26 carry this error: at
+  Pressure condition 2, 3600 rpm, the rotor gas moment was 15.5 N·m peak; it is now
+  3.8 N·m (9-DOF) and 8.5 N·m in the compression range (contact models; the linear land
+  also takes the 7.4 MPa trapped-pocket pressure within ±10° of seal-over, ±19.8 N·m
+  there). The groove bottom's crank side push (~960 N along the vane, 1.57 MPa > the 1.49 MPa
+  compression chamber at the R22 rig) lifts the true load **above** the OD-disc form in
+  delivery (1074 vs 1070 N at 235°, 774 vs 541 N at 300°, R22 rig).
 
 * *Torque.* On the true contour the resultant no longer passes through $O_r$, the
   rotor both orbits and swings, and the true indicated work includes work on the
@@ -1044,17 +1096,17 @@ cavity the circular disc discards. Two facts change:
   **exactly** (vs the circular $715$ W). This is the headline for the gas force,
   the crank-pin reaction $\mathbf{R}_j=-\mathbf{F}_{gas}$ (Section 4.6), and the
   indicated gas torque; the circular closed form above is retained as the fast
-  analytic check. Implemented in `mochi.true_gas_force` (`true_gas_load`,
+  analytic check. Implemented in `mochi.common.chamber` (`true_gas_load`,
   `true_gas_torque_work_j`, `peak_rotor_force_n`).
 
-**Validity.** The circular closed form ignores the rotor slot, cutout, and mouth
-(Section 3.1); the true-geometry refinement restores the mouth but still assumes
+**Validity.** The circular closed form ignores the rotor slot, cutout, and chamber-side opening
+(Section 3.1); the true-geometry refinement restores the chamber-side opening but still assumes
 full cylinder height for the force (the vane's axial ledges, a second-order axial
 correction, are not applied). Both ground the vane and exclude the seal-over
 window $\lvert\theta\rvert<\alpha$, where the chambers merge and no separated arcs
 exist. The vane force is a first cut: the two vertical flanks from the rotor foot
 to the bore, with the tip and root fillets neglected. Implemented in
-`mochi.gas_force` (`gas_load`, `gas_torque_work_j`) and `mochi.true_gas_force`.
+`mochi.common.chamber` (`gas_load`, `gas_torque_work_j`) and `mochi.common.chamber`.
 
 ### 4.6 Crank-pin bearing reaction and drive torque
 
@@ -1081,9 +1133,9 @@ would need an oil-film/Hertzian **compliance** model (a later rung). Hence
 
 $$\mathbf{R}_j(\theta) = -\mathbf{F}_{gas}(\theta),$$
 
-the journal carries the whole gas force. On the mouth-aware true force (Section
+the journal carries the whole gas force. On the chamber-side opening-aware true force (Section
 4.5) its peak magnitude is $\approx 2.5$ kN (at $\theta\approx227^\circ$, near the
-peak-pressure crank angle) -- the rotor mouth lowers it $\sim20\%$ below the
+peak-pressure crank angle) -- the rotor chamber-side opening lowers it $\sim20\%$ below the
 $\approx 3.3$ kN circular closed form; this refined value is the bearing design
 load, and the locus of $\mathbf{R}_j(\theta)$ over a revolution is the polar
 bearing-load diagram (circular locus overlaid for reference).
@@ -1123,13 +1175,13 @@ torque-integral split ($\oint T_{drive} = \oint T_{gas} + \oint T_{fric}$) remai
 the internal cross-check binding this rung to §3.5, §3.6, §4.5, and §4.7.
 **Validity:** journal-lumped radial
 load (no independent contact force), bush + journal friction (dry contact
-omitted), inertia neglected. Implemented in `mochi.bearing_load`
+omitted), inertia neglected. Implemented in `mochi_legacy.bearing_load`
 (`mechanism_load`, `shaft_work_j`).
 
 ### 4.7 Journal bearing friction
 
 The crank-pin (eccentric journal) bearing carries the reaction $\mathbf{R}_j$ of
-§4.6 (peak $\approx 2.5$ kN, mouth-aware) and is the **dominant mechanical loss** — an order of
+§4.6 (peak $\approx 2.5$ kN, chamber-side opening-aware) and is the **dominant mechanical loss** — an order of
 magnitude above the swing-bush film. It is modelled with **Petroff's law** for a
 concentric, full oil film, using the same POE VG68 lubricant as §3.6
 ($\mu = 0.010$ Pa·s):
@@ -1154,7 +1206,10 @@ model**: $r_j = 14.2$ mm (bounded by the swing-bush groove it must clear,
 $r_j < L - r_{cut} = 25 - 8 = 17$ mm) and $L_j = 21$ mm (the rotor height). The
 radial clearance is **not drawn** — the CAD shows a nominal full-contact fit — so
 it stays an **assumed** oil-film value $c_j = 15\,\mu$m ($r_j/c_j \approx 947$),
-exposed as an editable constant. These give $T_j \approx 0.048$ N·m and a
+exposed as an editable constant. **Revised 2026-10-01 from the design drawing:**
+$r_j = 14.118$ mm (Ø28.236) and $c_j = 11\,\mu$m ($r_j/c_j \approx 1283$). The figures
+quoted in this section were computed with the earlier 14.2 mm / 15 µm and have not been
+regenerated. These give $T_j \approx 0.048$ N·m and a
 cycle-mean $P_j \approx 8.9$ W ($\approx 1.2\%$ of the indicated power) — still
 dwarfing the $0.2$ W bush film.
 
@@ -1167,41 +1222,109 @@ Petroff **underestimates** the true friction; the short-bearing/Sommerfeld
 (eccentricity-coupled) model that uses $\mathbf{R}_j(\theta)$ is **§4.9** (running
 $\varepsilon \approx 0.71$, journal loss $\approx 10.8$ W vs this $8.9$ W).
 Boundary/dry friction and thermal effects are excluded. Implemented in
-`mochi.journal_bearing` (`petroff_friction`, `journal_relative_speed_rad_s`).
+`mochi.common.journal` (`petroff_friction`, `journal_relative_speed_rad_s`).
 
 ### 4.8 Body mass properties (dynamics inertia data)
 
 The multi-body-dynamics rung (D2, prescribed-speed rotordynamics) needs the rotor
-and swing-bush **inertia**, which the quasi-static rungs never used. The material is
-**not confirmed**, so the density is an **editable assumption** and the mass and
-inertia rescale linearly with it:
+and swing-bush **inertia**, which the quasi-static rungs never used.
+
+**Materials (confirmed by the user, 2026-11-26).** Roller (rotor) **SKD11**,
+$\rho_r = 7700$ kg/m³; swing bush **SKH51** (AISI M2 type), $\rho_b = 8130$ kg/m³
+(the middle of the 8120–8140 kg/m³ quoted for M2-type high-speed steel). The crank-pin
+material is not yet fixed; no model here uses its mass (the pin belongs to the
+prescribed crankshaft, and its own centrifugal load goes to the main bearings, not to the
+roller).
+
+| part | material | $E$ (GPa) | $\nu$ |
+|---|---|---|---|
+| roller | SKD11 | 210 | 0.30 |
+| bush | SKH51 | 207 (data 200–207) | 0.29 |
+| cylinder, vane | STS 440C | 200 | 0.28 |
+
+These set the contact moduli of §4.13 (G–T, per face) and §4.15 (seal).
+
+**Values used by the equations of motion (defaults).** The roller mass and polar inertia
+and the bush-piece mass were taken from CAD at the CAD default steel density
+$\rho_\mathrm{CAD} = 7850$ kg/m³. Each part is taken as uniform in density, so mass and
+inertia scale with the density ratio and the centres of mass do not move. The CAD values
+are rescaled by the ratio only, with **no surface integral**: the modelled roller cross
+section is a simplified one (below), so integrating it would replace the CAD geometry
+with a worse one.
+
+$$
+m = m_\mathrm{CAD}\,\frac{\rho}{\rho_\mathrm{CAD}},\qquad
+I = I_\mathrm{CAD}\,\frac{\rho}{\rho_\mathrm{CAD}}
+$$
+
+| quantity | CAD ($\rho_\mathrm{CAD}$ = 7850) | material | factor $\rho/\rho_\mathrm{CAD}$ | default now | code |
+|---|---|---|---|---|---|
+| roller mass $m_r$ | 0.275 kg | SKD11, 7700 | 0.9809 | **0.2697 kg** | `ROTOR_MASS_KG` (`mochi.common.journal`) |
+| roller polar inertia $I_r$ (about $O_b$) | 2.11 × 10⁻⁴ kg·m² | SKD11, 7700 | 0.9809 | **2.070 × 10⁻⁴ kg·m²** | `ROTOR_POLAR_INERTIA_KG_M2` |
+| bush-piece mass $m_p$ | 6.341 g | SKH51, 8130 | 1.0357 | **6.567 g** | `BUSH_PIECE_MASS_KG` |
+| bush-piece inertia $I_p$ (about $O_p$) | — | — | follows $m_p$ | ≈ 2.8 × 10⁻⁷ kg·m² | `_piece_inertia_about_centre` |
+| roller CM offset from $O_b$ | 0.074 mm | — | 1 | **0.074 mm (CAD)**, taken along $-\hat n$; simplified-section estimate 2.14 mm, not used | `ROTOR_CM_OFFSET_N_M`, `ROTOR_CM_OFFSET_TAU_M` |
+| piece CM offset from $O_p$ | 5.63–5.64 mm | — | 1 | 5.63 mm (raster, agrees with CAD) | `bush_piece_mass_properties` |
+
+**Rotor centre of mass (CAD, 2026-11-26).** CAD puts the roller CM only 0.074 mm from the
+bore centre $O_b$. The simplified cross section (OD disc − chamber-side opening − bore) puts it 2.13 mm away,
+because it lacks the crank-side-channel steps and the lightening of the real part. The equations
+of motion use the CAD value. CAD gives its size, not its direction, so it is taken along
+$-\hat n$, the direction of the section estimate; both components are replaced if the CAD
+direction becomes known. At 3600 rpm the coupling terms shrink by the same factor 29: rotor
+moment coupling $m_r(\mathbf r\times\mathbf a_{O_b})_z$ about 0.37 → 0.013 N·m, translational
+coupling $m_r\alpha r$ about 15 → 0.5 N, $m_r\dot\varphi^2 r$ about 2.7 → 0.09 N. The
+parallel-axis term $m_r r^2$ becomes $1.5\times10^{-9}$ kg·m², so whether the CAD $I_r$ is
+about the CM or about $O_b$ no longer matters. The orbital centrifugal load $m_r e\omega^2$
+(172.5 N) does not depend on the offset.
+
+**Crank centre of mass (record only).** The CAD crankshaft eccentric part has its CM
+0.925 mm from the rotation axis, although the pin section centre is $e$ = 4.5 mm off it, so
+the crank's own centrifugal load is $m_\mathrm{crank}\,\omega^2 \times 0.925$ mm, about 1/5 of
+what $e$ would give. That load goes to the main bearings; no model here uses it (the crank is
+prescribed) and the crank material and mass are not fixed yet (`CRANK_CM_RADIUS_M`,
+`mochi.common.journal`; value in `inputs/parts.toml` `[crank]`).
+
+The CAD values and the densities are kept apart — since 2026-12-03 in `inputs/parts.toml`
+(CAD mass, inertia, which density the CAD used) and `inputs/materials.toml` (densities), read
+into the constants `ROTOR_CAD_MASS_KG`, `ROTOR_CAD_POLAR_INERTIA_KG_M2`,
+`BUSH_PIECE_CAD_MASS_KG`, `CAD_DEFAULT_DENSITY_KG_M3`, `ROTOR_MATERIAL_DENSITY_KG_M3`,
+`BUSH_DENSITY_KG_M3` (§8.1) — so the defaults follow if a density is edited there. If the CAD
+default density was not 7850, only `CAD_DEFAULT` in `materials.toml` changes. $I_p$ is the raster CM inertia rescaled to
+$m_p$ and shifted to $O_p$ (§4.14), so it follows $m_p$ automatically.
+
+**Effect on the loads (3600 rpm).** Roller orbital load $m_r e\omega^2$: 175.9 → 172.5 N.
+Reference-attitude inertia $I_r\ddot\varphi_\mathrm{ref}$: about 5.4 → 5.3 N·m at its peak.
+Piece inertial load $m_p a$ at $a \approx e\omega^2$: 4.06 → 4.20 N. These are small
+against the gas loads (hundreds of N) and the rotor gas moment (up to about 22 N·m).
+Results computed before 2026-11-26 used the CAD values unscaled; the physics fingerprint
+(`mochi.film9.io`) changes with this edit, so cached orbits are recomputed on the next run.
+
+**Raster estimate (geometry check only).** For reference, the mass and inertia can also be
+integrated over the modelled cross sections:
 
 $$
 m = \rho\,H\!\int_{A}\!\mathrm{d}A,\qquad
 I_z = \rho\,H\!\int_{A}\!r^2\,\mathrm{d}A,
 $$
 
-with the solid cross-section $A$ taken from the *same* regions the pressure/volume
-model classifies (Section 3.4): the **rotor** OD disc minus the mouth cavity minus
-the central crank-pin bore (radius $r_j = 14.2$ mm), at full height $H = 21$ mm;
-the **swing bush** as its two pieces (`SwingBush.occupies`), at height $H -
-2\times0.0085$ mm. The integrals run on the same raster as `true_chamber_volumes`
-and $I_z$ is the polar second moment about the rotor centre $O_r$ (rotor) / the
-groove centre (bush) — the axes the crank-pin journal and the D2 tilt/whirl use.
-
-At the assumed densities (grey cast iron $\rho_r = 7200$ and steel bush $\rho_b =
-7850$ kg/m³) this gives **rotor $m_r \approx 0.42$ kg, $I_{r} \approx 2.8\times
-10^{-4}$ kg·m²** (within $0.4\%$ of the disc-minus-bore annulus $\tfrac12 m_r(R_r^2
-+ r_j^2)$, the mouth removing a little off-axis material) and **bush $m_b \approx
-13$ g, $I_b \approx 5.5\times10^{-7}$ kg·m²**. Editing `ROTOR_DENSITY_KG_M3` /
-`BUSH_DENSITY_KG_M3` (or passing `density_kg_m3`) rescales these immediately.
-**Validity:** the rotor is modelled as a full-height annulus minus the mouth (the
-axial recess-channel step and any web/lightening are not resolved); the crank pin
-itself belongs to the (prescribed) crankshaft, not the rotor. **This inertia is
-dormant data:** it is not yet consumed by any solver -- the quasi-static rungs use
-no inertia, and no equation of motion exists -- so it takes effect only when the
-future D2 dynamic rung is built. Implemented in `mochi.mass_properties`
-(`rotor_mass_properties`, `bush_mass_properties` → `MassProperties`).
+with $A$ the *same* regions the pressure/volume model classifies (Section 3.4): the
+**rotor** OD disc minus the chamber-side cavity minus the central crank-pin bore (radius
+$r_j = 14.2$ mm), at full height $H = 21$ mm; the **swing bush** as its two pieces
+(`SwingBush.occupies`), at height $H - 2\times0.0085$ mm. The integrals run on the same
+raster as `true_chamber_volumes`; $I_z$ is about the rotor centre $O_r$ (rotor) / the groove
+centre (bush). At the material densities this gives rotor $m_r \approx 0.45$ kg,
+$I_r \approx 3.0\times10^{-4}$ kg·m² and one bush piece $\approx 6.6$ g. The rotor
+estimate is far above the CAD value because the simplified cross section does not
+resolve the axial crank-side-channel step or any web/lightening; it is **not** used by the
+equations of motion. For the bush the raster is used only for the shape of the inertia and
+the CM offset, both rescaled to $m_p$. Editing the density in `inputs/materials.toml` (which
+fills `ROTOR_DENSITY_KG_M3` / `BUSH_DENSITY_KG_M3`, §8.1), or passing `density_kg_m3`,
+rescales the raster values immediately.
+Implemented in `mochi.film9.dynamics` (`rotor_mass_properties`, `bush_mass_properties`,
+`bush_piece_mass_properties` → `MassProperties`). The quasi-static rungs (§4.6, §4.9) use
+no inertia; the defaults above are consumed by §4.13 (rotor lateral), §4.14 (nine-DOF
+rotor + bush, the production model) and §4.16 (film-less contact model).
 
 ### 4.9 Short-bearing (Ocvirk) journal force -- eccentricity-coupled film
 
@@ -1210,20 +1333,24 @@ load-independent and, at the peak reaction ($S \approx 0.07$), *underestimates* 
 friction. This rung lifts the concentric assumption to the **short-bearing
 (Ocvirk)** hydrodynamic film: a closed-form crank-pin force that depends on the
 journal **eccentricity ratio** $\varepsilon = e/c_j$ (0 = centred, 1 = metal
-contact), its rate $\dot\varepsilon$, and the film **entrainment speed** -- the
-first eccentricity-dependent bearing law and the $\mathbf{F}(\varepsilon,
-\dot\varepsilon, \psi)$ element a future D2 rotordynamics EOM would integrate. It is
-still closed form (**no lubrication PDE is solved** -- that is the later L2 Reynolds
-rung).
+contact), its rate $\dot\varepsilon$ (squeeze), the whirl $\dot\chi_j$ of the line of
+centres, and the film **entrainment speed** -- the first eccentricity-dependent bearing
+law, $\mathbf{F}(\varepsilon, \dot\varepsilon, \dot\chi_j)$. It is still closed form (**no
+lubrication PDE is solved** -- that is the later L2 Reynolds rung).
 
-**This rung is quasi-static, not dynamic.** It supplies the eccentricity-dependent
-*force law*, but here $\varepsilon(\theta)$ is obtained from a **steady
-force balance at each crank angle** ($\dot\varepsilon = 0$, no squeeze/whirl
-transient) -- **no equation of motion is written and nothing is integrated in
-time.** The rotor mass/inertia (§4.8) and the squeeze term $\dot\varepsilon$ are
-present in the code but stay dormant; they activate only when the (not-yet-built) D2
-rung frees the rotor's motion and marches it in time. The result below is therefore
-the quasi-static equilibrium the future dynamic film must reduce to.
+**Two uses of the same force law.** (i) *Quasi-static* (this section's results,
+`eccentricity_cycle`): $\varepsilon(\theta)$ from a **steady force balance at each crank
+angle** with $\dot\varepsilon = \dot\chi_j = 0$ -- no equation of motion, nothing
+integrated in time. (ii) *Dynamic* (§4.13 `integrate_rotor_orbit`, §4.14 production
+`integrate_rotor_bush_orbit`): the journal velocity $\dot{\mathbf{e}}_c$ is a state of
+the integrated EOM and `_film_force_on_rotor` maps it to $\dot\varepsilon =
+\mathbf{e}_c\cdot\dot{\mathbf{e}}_c/(\lvert\mathbf{e}_c\rvert c_j)$ and $\dot\chi_j =
+(\mathbf{e}_c\times\dot{\mathbf{e}}_c)_z/\lvert\mathbf{e}_c\rvert^2$, so squeeze and whirl
+are **live** there. In the production orbit squeeze carries most of the journal force
+(squeeze share of the force magnitude, median 0.69 at 1800 rpm and 0.88 at 7200 rpm,
+2026-10-09, evaluated with the pre-correction fixed-range film below): the centre whirls at nearly the entrainment speed, $\dot\chi_j \approx
+\Omega$, which leaves little wedge. The quasi-static result below is the reduction the
+dynamic film must reach under a frozen load (§4.13 validation (ii)).
 
 **Model.** With $\beta$ measured from the point of maximum film thickness, the film
 is $h = c_j(1 + \varepsilon\cos\beta)$. The short-bearing approximation keeps only
@@ -1246,25 +1373,35 @@ S = \frac{\pi}{2(1-\varepsilon^2)^{3/2}}.$$
 For **pure rotation** ($\dot\varepsilon = 0$) this is the textbook Ocvirk load
 capacity $\lvert W\rvert = \dfrac{\mu\,\Omega\,r_j L_j^{3}}{2c_j^{2}}
 \dfrac{\varepsilon\sqrt{16\varepsilon^2 + \pi^2(1-\varepsilon^2)}}{(1-\varepsilon^2
-)^{2}}$ and the attitude angle $\tan\psi = \dfrac{\pi\sqrt{1-\varepsilon^2}}
-{4\varepsilon}$ (both reproduced to machine precision in the tests). $\lvert W\rvert$
+)^{2}}$ and the attitude angle $\tan\psi_j = \dfrac{\pi\sqrt{1-\varepsilon^2}}
+{4\varepsilon}$ (both reproduced to machine precision in the tests); $\psi_j$ is the
+journal attitude angle from the load line to the line of centres, not a body attitude
+$\varphi$ (`docs/notation.md` §8). $\lvert W\rvert$
 is monotonic in $\varepsilon$, so it **inverts** for the running eccentricity of a
 given reaction.
 
-**Entrainment vs shear speed.** The wedge is driven by the **mean** surface speed
-$\Omega = \tfrac12(\omega_j + \omega_b) - \dot\psi = \omega - \tfrac12\lvert
-\omega_{rel}\rvert$ (crank pin at $\omega$, rotor bore at $\omega\,\mathrm{d}\phi/
-\mathrm{d}\theta$; $\Omega = \omega/2$ when the rotor does not spin -- the classic
-half-speed), whereas the **shear/friction** uses their *difference* $\omega_{rel}$
-of §4.7. Over the cycle $\Omega \approx 77$–$111$ rad/s.
+**Entrainment vs shear speed.** The wedge is driven by the **mean** surface speed less
+the whirl, $\tfrac12(\omega_j + \omega_b) - \dot\chi_j$. The crank angle advances
+clockwise and the rotor attitude counter-clockwise, so with counter-clockwise positive
+the pin turns at $\omega_j = -\omega$ and the bore at $\omega_b = \omega\,\mathrm{d}\varphi/
+\mathrm{d}\theta$: the mean is clockwise with magnitude $\lvert\Omega\rvert =
+\tfrac12\omega(1 - \mathrm{d}\varphi/\mathrm{d}\theta) = \omega - \tfrac12\lvert
+\omega_{rel}\rvert$ ($\omega/2$ when the rotor does not spin -- the classic half-speed),
+and the dynamic callers pass $-\lvert\Omega\rvert$. The **shear/friction** uses the
+*relative* speed $\omega_{rel} = \omega(1 + \mathrm{d}\varphi/\mathrm{d}\theta)$ of
+§4.7, the two spins adding (sign convention fixed 2026-10-08; before that the code used
+$\omega(1 - \mathrm{d}\varphi/\mathrm{d}\theta)$). Over the cycle $\lvert\Omega\rvert
+\approx 77$–$111$ rad/s at 1800 rpm.
 
 **Running eccentricity and film (headline).** Balancing the film against the true
 gas reaction $\lvert\mathbf{R}_j(\theta)\rvert$ (§4.6) at $\Omega(\theta)$ gives the
-eccentricity trace $\varepsilon(\theta)$: it ranges $0.13$–$\mathbf{0.71}$ and peaks
-**$\varepsilon \approx 0.71$ at $\theta \approx 226^\circ$** -- the peak reaction
+eccentricity trace $\varepsilon(\theta)$: it ranges $0.10$–$\mathbf{0.57}$ and peaks
+**$\varepsilon \approx 0.57$ at $\theta \approx 226^\circ$** -- the peak reaction
 ($\lvert\mathbf{R}_j\rvert \approx 2.49$ kN), where the minimum film thins to
-$h_{min} = c_j(1-\varepsilon) \approx \mathbf{4.4\ \mu m}$ (from the assumed
-$c_j = 15\ \mu$m). The bearing runs safely off-centre, not concentric.
+$h_{min} = c_j(1-\varepsilon) \approx \mathbf{4.7\ \mu m}$ (drawing values $c_j =
+11\ \mu$m, $r_j = 14.118$ mm, $L_j = 21$ mm; 1800 rpm, recomputed 2026-10-09). The
+bearing runs safely off-centre, not concentric. (Before the drawing dimensions --
+assumed $c_j = 15\ \mu$m, CAD $r_j = 14.2$ mm -- this read $0.13$–$0.71$ and $4.4\ \mu$m.)
 
 **Eccentric friction (reduction check).** The Couette shear over the eccentric film
 integrates to
@@ -1273,18 +1410,38 @@ $$T_f = \frac{2\pi\mu\lvert\omega_{rel}\rvert r_j^{3} L_j}{c_j\sqrt{1-\varepsilo
 = \frac{T_{j,\text{Petroff}}}{\sqrt{1-\varepsilon^2}},$$
 
 so as $\varepsilon \to 0$ it **recovers Petroff exactly** (the validation-ladder
-reduction), and off-centre it is larger. The cycle-mean journal loss rises from the
-Petroff $\approx 9.2$ W to $\approx \mathbf{10.8\ W}$ ($\sim 18\%$), confirming the
-§4.7 statement that the concentric model underestimates the friction. (The
-pressure-flow shear term is second order and omitted at this L1 fidelity.)
+reduction), and off-centre it is larger. The quasi-static cycle-mean journal loss rises
+from the Petroff $\approx 12.0$ W to $\approx \mathbf{13.0\ W}$ ($\sim 8\%$; drawing
+dimensions, 2026-10-09 -- it was $9.2 \to 10.8$ W with the assumed $c_j$), confirming
+the §4.7 statement that the concentric model underestimates the friction. (The
+pressure-flow shear term $\pm\tfrac12 e W\sin\psi_j$ is omitted; in the production orbit
+it is $\sim1\%$ of the Couette torque at 1800 rpm, 2026-10-09.)
 
 **Validity.** $\pi$-film (superposed rotation + squeeze) cavitation; short-bearing
-(axial-flow-only) at a moderate $L/D$; isothermal, iso-viscous oil; the crank-pin
+(axial-flow-only) at $L_j/2r_j = 0.74$, beyond the formal $L/D \lesssim 0.5$: against a
+finite-length Reynolds solution at this $L/D$ the closed form over-predicts the load by
+$1.2\times$ ($\varepsilon = 0.2$) to $1.9\times$ ($\varepsilon = 0.65$) (2026-10-09 check,
+not yet corrected in the code). **$\pi$-film cut (corrected 2026-10-09).** The textbook
+$P, Q, S$ integrate the positive pressure over a fixed $\beta\in[0,\pi]$, which is the
+true $\pi$-film only for $\dot\varepsilon = 0$ and $\Omega - \dot\chi_j > 0$: with the
+entrainment reversed it flipped the radial (load-carrying) component instead of only the
+tangential one, and with squeeze it kept a negative-pressure quarter and dropped a positive
+one (pure approach at $\varepsilon = 0.5$: $F_e$ 2091 N vs the true 3939 N, and a spurious
+$F_t$ of 768 N where the true one is zero). At the production journal states
+(squeeze-dominated, $\Omega - \dot\chi_j < 0$ at 11–16 % of crank angles) that was off by a
+median $180\,\%$ (vector) and $41^\circ$ at 1800 rpm. The pressure numerator is
+$\dot\varepsilon\cos\beta - \varepsilon(\Omega-\dot\chi_j)\sin\beta = R\cos(\beta+\delta)$,
+so the positive half is exactly $\beta\in[\pi/2-\delta,\,3\pi/2-\delta]$ with $\delta =
+\operatorname{atan2}(\varepsilon(\Omega-\dot\chi_j), \dot\varepsilon)$; `short_bearing_force`
+now integrates over that half in closed form (moments of $1/h^n$, no grid;
+`_pi_film_integrals`), which reproduces $P, Q, S$ for pure rotation and the numerical
+short-bearing solver (`solve_short_bearing_1d`, clamp everywhere) to $10^{-6}$ at every
+production state (`tests/test_pi_film.py`). The squeeze shares quoted above were computed
+with the old cut; isothermal, iso-viscous oil; the crank-pin
 **contact** with the cylinder is a *separate* Hertz/EHL element (not this
-hydrodynamic journal). Rotor mass/inertia (§4.8) and the squeeze term
-$\dot\varepsilon$ enter the force but are exercised only when D2 frees the rotor
-motion; here $\varepsilon(\theta)$ is the quasi-static (steady-eccentricity)
-equilibrium. Implemented in `mochi.ocvirk_bearing` (`short_bearing_force` →
+hydrodynamic journal). In the quasi-static use $\varepsilon(\theta)$ is the
+steady-eccentricity equilibrium; the dynamic models (§4.13, §4.14) drive
+$\dot\varepsilon$ and $\dot\chi_j$ live. Implemented in `mochi.common.journal` (`short_bearing_force` →
 `OcvirkForce`, `static_load_capacity_n`, `equilibrium_eccentricity_ratio`,
 `eccentric_friction_torque_nm`, `crank_pin_entrainment_speed_rad_s`,
 `eccentricity_cycle` → `EccentricityCycle`); figures
@@ -1303,12 +1460,12 @@ implemented yet.
 clearance -- they differ by ~300:1:
 
 - **$O$ — cylinder centre = shaft rotation axis** (fixed global origin, §4.2).
-- **$O_j$ — crank-pin centre = the journal** (the shaft eccentric; the inner, fast
+- **$O_c$ — crank-pin centre = the journal** (the shaft eccentric; the inner, fast
   member). It is *prescribed*, orbiting $O$ at the crank-throw radius $e = 4.5$ mm:
-  $O_j(\theta)=e(\sin\theta,\cos\theta)$.
+  $O_c(\theta)=e(\sin\theta,\cos\theta)$.
 - **$O_b = O_r$ — bore centre = rotor-bore centre = rotor centre = the sleeve** (the
   outer member, swings only). It is the **moving body in the EOM**; nominally
-  coincident with $O_j$, offset only by the clearance-scale bearing eccentricity.
+  coincident with $O_c$, offset only by the clearance-scale bearing eccentricity.
 
 So neither bearing centre is the shaft axis: both orbit $O$ at $e=4.5$ mm. The film
 is drawn in `geometry/journal_film_coordinates.png` (full rotor + journal zoom).
@@ -1324,16 +1481,16 @@ the bore centre $O_b$ (the rotor-bore/sleeve centre, the moving member); axes st
 **Eccentricity state ( = the EOM state).** The **Cartesian** bearing eccentricity is
 the rotor-centre offset *from the crank pin*,
 
-$$\mathbf{e}=(e_x,e_y)=O_b-O_j,\qquad |\mathbf{e}|\le c_j\approx15\ \mu\text{m}\ \ (\ll
+$$\mathbf{e}=(e_x,e_y)=O_b-O_c,\qquad |\mathbf{e}|\le c_j\approx15\ \mu\text{m}\ \ (\ll
 e=4.5\text{ mm}),$$
 
-with $\varepsilon=|\mathbf{e}|/c_j$, $\psi=\operatorname{atan2}(e_y,e_x)$. The
-Cartesian form (not $\varepsilon,\psi$) has **no attitude-angle singularity at
+with $\varepsilon=|\mathbf{e}|/c_j$, $\chi_j=\operatorname{atan2}(e_y,e_x)$ (line-of-centres
+direction; `docs/notation.md`). The Cartesian form (not $\varepsilon,\chi_j$) has **no attitude-angle singularity at
 $\varepsilon\!\to\!0$** and is exactly the rotor displacement the equation of motion
 integrates: $\mathbf{e}$ is the state and the absolute rotor centre is
-$O_b=O_j(\theta)+\mathbf{e}$ (prescribed orbit plus the clearance-scale eccentricity).
+$O_b=O_c(\theta)+\mathbf{e}$ (prescribed orbit plus the clearance-scale eccentricity).
 
-**Film thickness.** With $\mathbf{e}=O_b-O_j$ (sleeve centre relative to journal),
+**Film thickness.** With $\mathbf{e}=O_b-O_c$ (sleeve centre relative to journal),
 $h(\alpha)=c_j+(e_x\cos\alpha+e_y\sin\alpha)$, minimum opposite $\mathbf{e}$. With
 journal-axis **misalignment** (tilt slope $\boldsymbol\tau=(\tau_x,\tau_y)$, rad) the
 offset varies linearly along $\zeta$, $\mathbf{e}(\zeta)=\mathbf{e}_0+\zeta
@@ -1357,7 +1514,7 @@ $\omega$, rotor bore at $\omega\,\mathrm{d}\phi/\mathrm{d}\theta$; consistent wi
 §4.9 mean speed $\Omega=U/2r_j$) and squeeze $\partial h/\partial t$ from
 $(\dot e_x,\dot e_y)$ [and $\dot{\boldsymbol\tau}$ under tilt].
 
-**Boundary and cavitation conditions.** The crank-pin journal is bathed in the recess
+**Boundary and cavitation conditions.** The crank-pin journal is bathed in the crank side
 environment at a **uniform $p_{rec}=4.0$ MPa** (§3.3): the suction/discharge split is
 **circumferential/radial, not axial**, so the low- and high-pressure chambers do not
 straddle the journal along $\zeta$ and the two axial ends carry the **same** pressure,
@@ -1409,17 +1566,28 @@ bush_attitude_reference}.png`.
 **Curved film $F_c$ (partial journal).** The bush-piece OD (convex, $r_b = 7.97$ mm)
 runs in the rotor groove (concave, $r_{cut} = 8$ mm) over the cylindrical arc -- a
 partial journal with clearance $c_c\approx10\,\mu$m. Origin at the groove centre
-$O_g$; circumferential angle $\beta$ over the arc; axial $\zeta\in[-H/2,H/2]$. The
-bearing eccentricity is $\mathbf{e}_c=O_p-O_g$ (bush-piece centre relative to groove
-centre) and $h_c(\beta)=c_c-\mathbf{e}_c\!\cdot\!\hat r$. The film shears at the rotor
+$O_h$; circumferential angle $\beta$ over the arc; axial $\zeta\in[-H/2,H/2]$. The
+bearing eccentricity is $\mathbf{e}_h=O_p-O_h$ (bush-piece centre relative to groove
+centre) and $h_c(\beta)=c_c-\mathbf{e}_h\!\cdot\!\hat r$. The film shears at the rotor
 swing **relative to the bush** (below).
 
 **Flat film $F_f$ (slider).** The bush flat runs on the fixed vane flank -- a
 Cartesian slider. Coordinate $s$ along the vane ($0..L_f$, the contact length); axial
 $\zeta$. Gap $h_f(s)=c_f-\Delta x+s\,\gamma$ (uniform $c_f\approx10\,\mu$m plus a
-wedge $\gamma$ if the bush tilts). The film shears at the bush translation along the
-vane. Both films carry the same Reynolds equation and boundary conditions as $F_j$:
-chamber pressure at the OD/mouth end, $p_{rec}=4$ MPa at the inner end (§4.10).
+wedge $\gamma$ if the bush tilts). The wedge is piece-local and mirrored like the approach:
+with $s$ along world $+\hat y$ on both pieces and the attitude $\phi_k$ counter-clockwise,
+$\gamma=-\mathrm{side}\,\phi_k$ ($-\phi_k$ on the suction piece at $+x$, $+\phi_k$ on the
+discharge piece), and the film moment $H\!\int p\,s\,\mathrm{d}s$ maps back to the world
+piece moment with the same factor. Until 2026-10-10 both pieces used $+\phi_k$, inverting the
+suction piece's wedge and moment (CHANGES.md). The film shears at the bush translation along the
+vane. Because $s$, $\Delta x$ and $\gamma$ ride the **pad**, the Reynolds source is written in
+the pad frame, where the moving wall is the vane at $-\dot y_k$: $\bar u=-\dot y_k/2$ and
+$S(s)=-\tfrac12\dot y_k\,\gamma-\dot{\Delta x}+s\dot\gamma$. (In the world frame the same
+result follows from $\bar u=+\dot y_k/2$ plus the wedge carried by the pad,
+$\partial h/\partial t\supset-\dot y_k\gamma$.) Until 2026-10-12 production used
+$+\tfrac12\dot y_k\gamma$ -- the classic fixed-incline slider with the pad at rest -- which
+reversed which end of the pad converges (CHANGES.md). Both films carry the same Reynolds equation and boundary conditions as $F_j$:
+chamber pressure at the OD/chamber end, $p_{rec}=4$ MPa at the inner end (§4.10).
 
 **Vane-referenced attitudes.** With the vane as ground ($+\hat y$, §4.2):
 
@@ -1460,15 +1628,15 @@ $$
 
 with $\Omega=\bar u/r_b$ the mean surface (entrainment) angular speed. Each is
 discretised in conservative flux form and solved as a tridiagonal system
-(`mochi.line_reynolds`), with **Gumbel (half-Sommerfeld)** cavitation ($p\ge0$).
+(`mochi.common.films`), with **Gumbel (half-Sommerfeld)** cavitation ($p\ge0$).
 The curved-film pressure is radial and passes through the arc's centre of curvature
 $O_p$, so it gives a **force but no moment** about $O_p$; the piece attitude $\phi_b$
 is driven by the **flat-film moment** $M=H\!\int p\,s\,ds$. Validation of the flat pad
 in **both source modes**: the converging wedge reproduces Reynolds' analytic
 fixed-incline-slider load, and the parallel squeeze reproduces
 $W=\mu\dot\Delta L_f^3 H/h^3$ (both to $\lesssim10^{-4}$); a shallow arc reduces to the
-same slider (`mochi.arc_film`, `mochi.slider_film`). Modules `mochi.line_reynolds`,
-`mochi.arc_film`, `mochi.slider_film`.
+same slider (`mochi.common.films`, `mochi.common.films`). Modules `mochi.common.films`,
+`mochi.common.films`, `mochi.common.films`.
 
 > **Long vs short — the two journal limits.** The curved bush film and the crank-pin
 > journal (§4.10) are journals at *opposite* aspect ratios and get opposite reductions.
@@ -1478,7 +1646,7 @@ same slider (`mochi.arc_film`, `mochi.slider_film`). Modules `mochi.line_reynold
 > parabolic in $\zeta$) → benchmarked against the Ocvirk closed form (§4.9, §4.12,
 > `reynolds_1d` vs Ocvirk to $\sim10^{-5}$ at the crank-pin geometry). Both journals
 > are **$\pi$-film (half-Sommerfeld)**: the crank-pin's symmetric $4$ MPa is a full
-> *axial-end* Dirichlet, but circumferentially the film still ruptures at the recess
+> *axial-end* Dirichlet, but circumferentially the film still ruptures at the crank side
 > floor, so it cavitates like the bush — a full-Sommerfeld (non-cavitating) load would
 > over-predict it (~2–3×), and the long-bearing form over-predicts a further ~2× on top
 > at this $L/D$.
@@ -1495,16 +1663,17 @@ $p=0$-ended Dirichlet problem `arc_film` solves, with $p>0$ throughout (Gumbel
 inactive). `arc_film` therefore **reproduces the closed-form Sommerfeld force to its
 discretisation error** ($\sim10^{-7}$ relative over $\varepsilon=0.2$–$0.9$, force
 components and peak pressure), and the Gumbel half-load carries the pure-number
-attitude invariant $\tan\phi=\pi\sqrt{1-\varepsilon^2}/(2\varepsilon)$ (full-Sommerfeld
-gives zero radial load, $\phi=90^\circ$) — an $\mu,U,r_b,L,c$-independent check. This
+attitude invariant $\tan\psi=\pi\sqrt{1-\varepsilon^2}/(2\varepsilon)$ (full-Sommerfeld
+gives zero radial load, $\psi=90^\circ$; $\psi$ is the film attitude angle from the load
+line to the line of centres, as $\psi_j$ in §4.9 -- not a body attitude $\varphi$) — an $\mu,U,r_b,L,c$-independent check. This
 is the long-bearing analogue of the §4.12 short-bearing (Ocvirk) cross-check. Model
-`mochi.long_bearing` (`long_bearing_load`, `sommerfeld_pressure`); tests
+`mochi.common.verification` (`long_bearing_load`, `sommerfeld_pressure`); tests
 `tests/test_long_bearing.py` (22).
 
 **Gas boundary conditions, and cavitation on the *total* field.** Both bush films open
 to gas at their ends, so the imposed end pressures add the source-free Poiseuille
 field $p_{gas}(\xi)=p_0+(p_L-p_0)\,C(\xi)/C(L)$, $C(\xi)=\int_0^\xi h^{-3}d\xi'$
-(`mochi.line_reynolds.poiseuille_bias_pressure`). Reynolds is **linear in $p$**, so the
+(`mochi.common.films.poiseuille_bias_pressure`). Reynolds is **linear in $p$**, so the
 physical field is the superposition $p=p_{hyd}+p_{gas}$ — but **cavitation is a
 constraint on that sum, not on $p_{hyd}$ alone**. An earlier revision disabled the
 clamp whenever end pressures were present (on the assumption that gas flooding
@@ -1516,31 +1685,48 @@ same gauge as the end pressures; default $0$ recovers classic Gumbel exactly). T
 floor follows one rule for all three films — *a film cannot fall below the lowest
 pressure it is connected to* — which for the crank-pin journal (symmetric $4.0$ MPa
 ends) degenerates to the existing $p_{cav}=p_{rec}$ of §4.10, and for the bush films
-(asymmetric recess $\leftrightarrow$ chamber ends) gives $p_{cav}=\min(0,p_{ch}-p_{rec})$.
+(asymmetric crank side $\leftrightarrow$ chamber ends) gives $p_{cav}=\min(0,p_{ch}-p_{rec})$.
 The exact floor between the chamber pressure and absolute zero depends on the
 oil/refrigerant solubility and is **not** modelled (§9).
 
 **Curved-film sealing land and its ends.** The curved film does not span the whole
-piece arc: per §3.3 the groove wall runs from the mouth blend to the channel opening,
-an **$86.5^\circ$ land** ($41.5^\circ$ mouth side $+\,45.0^\circ$ channel side about the
+piece arc: per §3.3 the groove wall runs from the chamber-side blend to the channel opening,
+an **$86.5^\circ$ land** ($41.5^\circ$ chamber side $+\,45.0^\circ$ channel side about the
 piece's arc centre); beyond it the arc faces gas, not oil. Those two ends open to
-*different* gases — the rotor **mouth** (the piece's own chamber) and the **recess
+*different* gases — the rotor **chamber-side opening** (the piece's own chamber) and the **crank side
 channel** at $p_{rec}=4.0$ MPa — so the curved film carries a genuine pressure drop,
 mirrored between the two pieces. Modelling it yields $+367$ N per piece **away from the
 vane**, largely cancelling the flat film's $-400$ N gas squeeze; omitting it (the earlier
 state) left that squeeze unbalanced.
 
+The rotor side of the same gap (2026-11-26, §4.5 groove arc): the wetted land's pressure
+reaches the rotor only through this film's reaction, so the prescribed rotor gas load
+(`true_gas_load(..., land_mode="film")`) leaves the land out except for its closure share
+$(R_gH-R_pH_f)$; the groove bottom between the lands' channel ends takes the crank side, the
+stubs at the chamber-side opening take the piece's chamber, matching the piece's face strips. Before that
+date the land was counted twice (film reaction + chamber gas) and the groove bottom took
+chamber gas: every result before 2026-11-26 carries that error (about 11–12 N·m of rotor
+moment in the compression range at Pressure condition 2). The land drifts with
+$\delta\varphi_r$ and $\varphi_k$ by at most 0.042° from the prescribed-pose land the gas grid
+uses (<0.5 N, `results/groove_gas_fix/land_mismatch.json`).
+
 **Mixed lubrication (Greenwood–Tripp).** Where the films run into the roughness
 ($\Lambda=h_{min}/\sigma\lesssim3$) the asperities share the load with the film. The
 contact pressure is the standard elastic Greenwood–Tripp form
 $p_{asp}=\tfrac{16\sqrt2}{15}\pi(\eta\beta\sigma)^2E'\sqrt{\sigma/\beta}\,F_{5/2}(h/\sigma)$
-(`mochi.asperity_contact`), driven by measurable surface parameters rather than an
+(`mochi.common.contact`), driven by measurable surface parameters rather than an
 arbitrary pressure scale, and applied to **both** bush films by load sharing. Friction
 is then boundary ($\mu_b$ on the asperity load) plus viscous shear, reported separately
 on `RotorBushOrbit`. Literature-typical ground-steel values ($\beta=10\,\mu$m,
-$\eta=10^{10}\,$m$^{-2}$, $E'=115$ GPa, $\eta\beta\sigma\approx0.05$) are placeholders
+$\eta=10^{10}\,$m$^{-2}$, $\eta\beta\sigma\approx0.05$) are placeholders
 pending a surface measurement (§9); the flat-film loss varies over 66–91 W across
 $\beta=5$–$40\,\mu$m. Tests `tests/test_asperity_contact.py` (6).
+
+The composite modulus is the contact pair's (2026-11-26), $1/E'=(1-\nu_1^2)/E_1+(1-\nu_2^2)/E_2$:
+curved face (SKH51 bush on the SKD11 roller) **114.2 GPa** (`E_PRIME_BUSH_ROLLER_PA`), flat face
+(SKH51 on the STS 440C vane) **110.7 GPa** (`E_PRIME_BUSH_VANE_PA`), one `AsperityParams` per
+face (`BUSH_CURVED_ASPERITY`, `BUSH_FLAT_ASPERITY`). The generic steel-steel 115 GPa
+(`DEFAULT_REDUCED_MODULUS_PA`) is kept only for `reference.py` (another compressor).
 
 **Why the curved film runs thin — a load-path consequence, not an artefact.** The rotor
 attitude EOM (§4.14) closes with $M_{gas}=+22.2$ vs $M_{bush,curved}=-21.3$ N·m (96 %
@@ -1580,10 +1766,12 @@ this rung is not a new number but the **numerical machinery** -- tridiagonal axi
 solve, cavitation clamp, force integration -- that the later 2-D (circumferential +
 axial + tilt) Reynolds solver reuses; here it is checked against a closed form.
 **Honest finding:** with a squeeze rate ($\dot\varepsilon\neq0$) the numeric and
-closed form differ by $\sim2\%$, because the §4.9 closed form **superposes** two
-$\pi$-films (rotation + squeeze) while the solver clamps the **true (shifted)**
-cavitation region; neither is exact without a mass-conserving (JFO) cavitation model
-(a later refinement). Implemented in `mochi.reynolds_1d` (`solve_short_bearing_1d` →
+closed form used to differ (by $\sim2\%$ at the small squeeze first tested, far more in the
+squeeze-dominated production orbit), because the old §4.9 closed form integrated a fixed
+$[0,\pi]$ while the solver clamps the **true (shifted)** cavitation region. Since
+2026-10-09 the closed form cuts at the same shifted boundary and the two agree to
+$10^{-6}$ (`tests/test_pi_film.py`); neither is exact without a mass-conserving (JFO)
+cavitation model (a later refinement). Implemented in `mochi.common.verification` (`solve_short_bearing_1d` →
 `ShortBearingSolution`); figure `bearing_load/reynolds_1d_validation.png`; tests
 `tests/test_reynolds_1d.py` (15).
 
@@ -1592,41 +1780,48 @@ cavitation region; neither is exact without a mass-conserving (JFO) cavitation m
 The project's **first real mechanical time integration**. The rotor bore no longer
 sits exactly on the crank pin but moves within the crank-pin clearance under gas
 load, oil film, and inertia. At constant drive speed the state is the **bearing
-eccentricity** $\mathbf{e}=O_b-O_j$ (§4.10); with $O_b=O_j(\theta)+\mathbf{e}$ and
-$O_j=e_\text{throw}(\sin\theta,\cos\theta)$, Newton's second law gives
+eccentricity** $\mathbf{e}=O_b-O_c$ (§4.10); with $O_b=O_c(\theta)+\mathbf{e}$ and
+$O_c=e_\text{throw}(\sin\theta,\cos\theta)$, Newton's second law gives
 
 $$m_r\,\ddot{\mathbf{e}} = \mathbf{F}_{gas}(\theta) + \mathbf{F}_{film}(\mathbf{e},
-\dot{\mathbf{e}}) + m_r\,\omega^2\,O_j(\theta),$$
+\dot{\mathbf{e}}) + m_r\,\omega^2\,O_c(\theta),$$
 
 the last term the orbital **centrifugal load** $m_r e_\text{throw}\omega^2$ the
-quasi-static model dropped (§4.8). $\mathbf{F}_{gas}$ is the mouth-aware gas force
+quasi-static model dropped (§4.8). $\mathbf{F}_{gas}$ is the chamber-side opening-aware gas force
 (§4.5); $\mathbf{F}_{film}$ is the Ocvirk reaction (§4.9) at the instantaneous
-$(\varepsilon,\dot\varepsilon,\psi)$ -- the whirl rate $\dot\psi$ reduces the
+$(\varepsilon,\dot\varepsilon,\dot\chi_j)$ -- the whirl rate $\dot\chi_j$ of the line of
+centres (not the attitude angle $\psi_j$; `docs/notation.md`) reduces the
 entrainment and the squeeze term $\dot\varepsilon$ is now **driven live**. The gas
 force is prescribed on a periodic grid (the small seal-over seam bridged linearly);
 the stiff, overdamped system is integrated with an implicit method
 (`scipy.integrate.solve_ivp`, BDF) from the quasi-static equilibrium to a steady
 periodic orbit.
 
+> **Recomputed 2026-10-09** with the drawing dimensions ($c_j = 11\ \mu$m, $r_j =
+> 14.118$ mm), the clockwise entrainment ($-\lvert\Omega\rvert$, as the production model)
+> and the $\pi$-film cut where the pressure changes sign (§4.9). The earlier text (assumed
+> $c_j = 15\ \mu$m, entrainment $+\lvert\Omega\rvert$, fixed-$[0,\pi]$ film) read peak
+> $\varepsilon \approx 0.50$ vs quasi-static $0.71$, $h_{min} \approx 7.4\ \mu$m and a
+> dynamic loss of $10.2$ W between Petroff $9.1$ and quasi-static $10.7$ W.
+
 **Result -- the squeeze film limits the eccentricity.** The centrifugal (inertia)
 load $m_r e_\text{throw}\omega^2 \approx 44$ N is only $\sim2\%$ of the $\approx2.5$
 kN gas reaction, so inertia is a small correction. The **dominant dynamic effect is
-the squeeze-film lag**: the film's squeeze response has a time constant that is a
-fixed fraction of the cycle ($\tau/T \approx 0.26$, independent of speed, mass, and
-clearance -- a geometric function of $\varepsilon$), so the rotor cannot follow the
-fast quasi-static swing. It **attenuates and phase-lags** it -- **peak eccentricity
-$\approx0.50$ (vs the quasi-static $0.71$) and a larger minimum film $\approx7.4$
-$\mu$m** (vs $4.4$). The whirl orbit is a small bounded loop well inside the
-clearance. So the **quasi-static model (§4.9) overestimates the peak eccentricity**;
-the journal runs safer than it predicted.
+the squeeze-film lag**: the rotor cannot follow the fast quasi-static swing, so the film
+**attenuates and phase-lags** it -- **peak eccentricity $\approx0.51$ at $\theta \approx
+331^\circ$ (vs the quasi-static $0.57$ at $226^\circ$) and a minimum film $\approx5.4$
+$\mu$m** (vs $4.7$); over the cycle $\varepsilon = 0.12$–$0.51$. (The squeeze time
+constant $\tau/T \approx 0.26$ was measured with the fixed-range film and has not been
+re-measured.) The whirl orbit is a small bounded loop well inside the clearance. So the
+**quasi-static model (§4.9) overestimates the peak eccentricity**; the journal runs safer
+than it predicted.
 
 **Journal friction from the dynamic eccentricity.** Feeding the dynamic
-$\varepsilon(\theta)$ into the eccentric-friction law (§4.9) gives the realistic
-cycle-mean journal loss: **$\approx10.2$ W** — between the concentric Petroff
-($\approx9.1$ W, §4.7) and the quasi-static eccentric estimate ($\approx10.7$ W,
-§4.9), and ~4 % below the latter. The dynamic $\varepsilon$ swing is *flatter*
-(higher trough though lower peak), and the friction $\propto1/\sqrt{1-\varepsilon^2}$
-is convex, so the dynamic mean lands just under the wider quasi-static swing. (The
+$\varepsilon(\theta)$ into the eccentric-friction law (§4.9) gives the cycle-mean journal
+loss: **$\approx13.3$ W**, above both the concentric Petroff ($\approx12.2$ W, §4.7) and
+the quasi-static eccentric estimate ($\approx13.1$ W, §4.9). The dynamic swing is lower at
+its peak but higher through most of the cycle, and the friction $\propto
+1/\sqrt{1-\varepsilon^2}$ is convex, so the two means land within 2 %. (The
 swing-bush film friction, §3.6, is a separate ~0.2 W term; its dynamic value needs
 the full bush multi-body rung.)
 
@@ -1635,8 +1830,8 @@ $\dot{\mathbf{e}}=0$ the film reaction equals $-\mathbf{F}_{gas}$ exactly (to
 $10^{-6}$). (ii) *Reduction check:* under a **constant (frozen) load** the orbit
 relaxes exactly to the §4.9 quasi-static equilibrium -- so the operating-speed
 deviation is the genuine dynamic (squeeze) effect, not numerics. (iii) The steady
-orbit is periodic. Confirmed real rotor mass $m_r=0.275$ kg (§4.8 note); editable.
-Implemented in `mochi.rotor_dynamics` (`integrate_rotor_orbit` → `RotorOrbit`);
+orbit is periodic. Rotor mass $m_r=0.2697$ kg (CAD 0.275 kg rescaled to SKD11, §4.8); editable.
+Implemented in `mochi.common.journal` (`integrate_rotor_orbit` → `RotorOrbit`);
 figure `bearing_load/rotor_orbit.png`; tests `tests/test_rotor_dynamics.py` (9).
 
 ### 4.14 Nine-DOF rotor + two-piece swing-bush multibody dynamics
@@ -1645,12 +1840,12 @@ The §4.13 rotor rung froze the swing bush on the vane axis. This rung frees it:
 **two bush pieces become independent rigid bodies**, coupled to the rotor through the
 curved and flat oil films (§4.11) rebuilt in the axial-uniform 1-D form (§4.11,
 `arc_film`/`slider_film`). Nine DOF, all modelled as **deviations about the prescribed
-kinematics** (§3.1) -- the rigid-film limit, exactly as $\mathbf{e}_j=O_b-O_j$ already
+kinematics** (§3.1) -- the rigid-film limit, exactly as $\mathbf{e}_c=O_b-O_c$ already
 is in §4.13:
 
 | DOF | meaning | reference (deviation 0) |
 |---|---|---|
-| $\mathbf{e}_j$ (2) | rotor bore $-$ crank pin, $O_b-O_j$ | $0$ |
+| $\mathbf{e}_c$ (2) | rotor bore $-$ crank pin, $O_b-O_c$ | $0$ |
 | $\delta\phi_r$ (1) | rotor attitude, $\phi_\text{orient}=\phi_\text{orient,ref}+\delta\phi_r$ | $0$ |
 | $O_{p,k}$ (2×2) | each piece centre (global) | $O_{p,k,\text{ref}}$ |
 | $\phi_k$ (2×1) | each piece attitude (rel. vane) | $0$ |
@@ -1658,8 +1853,8 @@ is in §4.13:
 integrated as an 18-state stiff ODE (BDF), keeping the last of ~3--4 revolutions.
 Zeroing all deviations recovers the prescribed pose and the §4.11 $10\,\mu$m films.
 
-**Two frames, deliberately.** The groove rides the rotor, so $O_g=O_j+\mathbf{e}_j+
-\ell_g\hat n$ and the curved-film eccentricity $\mathbf{e}_c=O_p-O_g$ use the
+**Two frames, deliberately.** The groove rides the rotor, so $O_h=O_c+\mathbf{e}_c+
+\ell_g\hat n$ and the curved-film eccentricity $\mathbf{e}_h=O_p-O_h$ use the
 *swinging* rotor frame $\hat n=(\cos\phi_\text{orient},\sin\phi_\text{orient})$,
 $\hat\tau=(-\sin,\cos)$ ($\ell_g=25$ mm the groove lever). The vane is *fixed* in the
 world, so the flat film against it is taken in the **world frame**: the piece slides
@@ -1674,19 +1869,33 @@ to $30-20=10\,\mu$m (the §4.11 operating film) -- these are two conventions for
 same geometry.
 
 **The nine equations of motion.** Rotor (3): the §4.13 lateral EOM with the curved
-reactions $-\mathbf{F}_{c,k}$ added at $O_g$, plus a rotor-attitude equation
+reactions $-\mathbf{F}_{c,k}$ added at $O_h$, plus a rotor-attitude equation
 
-$$m_r\ddot{\mathbf{e}}_j = \mathbf{F}_{gas}+\mathbf{F}_{journal}+\textstyle\sum_k(-\mathbf{F}_{c,k})+\mathbf{F}_{seal}+m_r\omega^2O_j,\qquad
-I_r\,\delta\ddot\phi_r = M_{gas}+M_{fric}+\textstyle\sum_k[(O_g-O_b)\times(-\mathbf{F}_{c,k})]_z + M_{seal} - I_r\ddot\phi_\text{orient,ref}.$$
+$$m_r\ddot{\mathbf{e}}_c = \mathbf{F}_{gas}+\mathbf{F}_{journal}+\textstyle\sum_k(-\mathbf{F}_{c,k})+\mathbf{F}_{seal}+m_r\omega^2O_c,\qquad
+I_r\,\delta\ddot\phi_r = M_{gas}+M_{fric}+\textstyle\sum_k[(O_h-O_b)\times(-\mathbf{F}_{c,k})]_z + M_{seal} - I_r\ddot\phi_\text{orient,ref}.$$
+
+**What the groove takes from the curved film (2026-11-26).** $-\mathbf{F}_{c,k}$ is not the
+whole story for the film shear. The pressure (the same across a thin film) and the Couette
+shear $\mu U/h$ act equally and oppositely on the piece and the groove, and so do the asperity
+contact and its boundary friction. The Poiseuille shear does not: the pressure-driven flow
+drags **both** walls down the gradient, each with $-\tfrac{h}{2}\,\partial p/\partial x$, and
+the gas at the two film ends supplies the difference,
+$\mathbf F_\text{piece}+\mathbf F_\text{groove} = \mathbf F_\text{end gas} \approx (p_\text{start}h_\text{start}-p_\text{end}h_\text{end})H\,\hat t$.
+The groove therefore takes $-(\mathbf F_{c,k}-\mathbf F_{P,k}) + \mathbf F_{P,k}$, with
+$\mathbf F_{P,k}$ the Poiseuille part of the piece's shear force and moment
+(`ArcFilmForce.poiseuille_force_*`, `poiseuille_moment_nm`); the $-\mathbf F_{c,k}$ in the
+equations below is read that way. Until 2026-11-26 the groove took $-\mathbf F_{c,k}$ in full,
+i.e. the Poiseuille part with the wrong sign; it is about $h\,\Delta p\,H \approx 2$ N per
+piece at a 30 µm land and a 3.3 MPa crank side–chamber drop (`results/roller_poiseuille_fix/`).
 
 The reference-inertia term $-I_r\ddot\phi_\text{orient,ref}$ ($\lesssim1.4$ N·m) is the
-angular analogue of the lateral $m_r\omega^2O_j$ -- $\phi_\text{orient}=\phi_\text{orient,ref}+\delta\phi_r$
+angular analogue of the lateral $m_r\omega^2O_c$ -- $\phi_\text{orient}=\phi_\text{orient,ref}+\delta\phi_r$
 and only the deviation is integrated. Each piece (3): $m_p\ddot O_{p,k}=\mathbf{F}_{c,k}+\mathbf{F}_{f,k}$
 (curved + flat normal; the flat normal $\text{side}_k N_k\hat x$ pushes off the fixed
 vane), $I_p\ddot\phi_k=M_{f,k}$ (the flat slider moment; the curved film is radial
 through $O_p$ and adds no moment). $I_p$ is the raster CM inertia (§4.8) rescaled to
-the confirmed $m_p=6.341$ g and shifted to the piece centre by parallel axis
-($\approx2.7\times10^{-7}$ kg·m²). Curved-film entrainment $\Omega_c=\tfrac12(\dot\phi_\text{orient}+\dot\phi_k)$
+$m_p=6.567$ g (CAD 6.341 g rescaled to SKH51, §4.8) and shifted to the piece centre by
+parallel axis ($\approx2.8\times10^{-7}$ kg·m²). Curved-film entrainment $\Omega_c=\tfrac12(\dot\phi_\text{orient}+\dot\phi_k)$
 (the mean groove + piece spin; the piece barely spins).
 
 **The tenth force — rotor–cylinder sealing contact (default on).** The rotor OD also
@@ -1703,6 +1912,23 @@ centrifugal $m_r\omega^2 e$, so the seal engagement — and the loss — scale w
 $\omega^2$; **any operating-speed sweep must keep the coupling on**, or the
 (speed-dependent) rotor-cylinder loss is missing entirely. Setting `seal_contact=False`
 isolates the bush films (no cylinder reaction), for the reduction cross-checks only.
+
+**Sign fix (2026-11-23).** Until this date the code applied the tangential friction as
+$+\mu N_c\,\mathrm{sgn}(v_\text{slide})\hat t$ and $M_{seal}=+R_r\mu N_c\,\mathrm{sgn}(v_\text{slide})$,
+the opposite of the formula above: $v_\text{slide}$ is the rotor surface speed along
+$\hat t=\hat z\times\hat u$ and the cylinder is fixed, so that force did positive work on the
+rotor at every crank angle (the orbit is clockwise, so over most of the cycle the slide is
+clockwise and the opposing torque is counter-clockwise). The reported loss
+`seal_contact_friction_power_w` ($\mu N_c|v|$) hid it. The code now matches the formula. Effect
+at 3600 rpm, drawing bush (`results/seal_sign_fix/`): the coupled seal load is small there (SEER A
+mean 14.7 N, peak 110 N over 125–205°; PC2 mean 0.18 N), so $|M_{seal}|\le0.37$ N·m;
+$\delta\varphi_r$ changes by $\le0.009$ mrad, $|\mathbf e_c|$ by $\le0.05$ µm, the flat gaps by
+$\le0.01$ µm, the contact classification of every face agrees in $\ge99.3$ % of frames, and
+the friction losses change by $<1.1$ W. The largest change is the PC2 suction curved minimum gap
+(up to 0.16 µm over 0–110°), larger than the seal moment alone explains: that face sits at
+0.56–0.93 µm ($\approx1.1$–$1.8\sigma$) and appears sensitive to small perturbations. Cases
+cached before this date (clearance study, speed sweep, `field_kit/lib` copy, which still has
+the old sign) were computed with the old sign.
 
 **Result -- the swing bush is a heavily loaded element.** The rotor gas *moment* about
 $O_b$ ($M_{gas}$ up to $\approx22$ N·m) can only be reacted against the fixed vane
@@ -1738,6 +1964,29 @@ reacted through the bush without distorting the attitude ($\delta\phi_r$ stays
 $\approx1$ mrad, unchanged from the seal-off run), and $N_c$ is converged (identical
 over revolutions 4–6).
 
+**Reference points are not centres of mass (`cm_coupling`, 2026-09).** Both sets of
+equations above are written about body-fixed points that are *not* the centre of mass: the
+rotor's bore centre $O_b$ (CAD: 0.074 mm, taken along $-\hat n$ (§4.8, 2026-11-26); the
+simplified-section integral gives $r_{G/B} = -2.14$ mm along $\hat n$, $+0.03$ mm along
+$\hat\tau$) and each piece's arc centre $O_p$ (the half-moon's CM sits
+$r_{G/P} = 5.63$ mm outside $O_p$, along $\hat u_k$ away from the vane). For a rigid body
+about an accelerating point $P$ the exact balances couple,
+$$m\big(\mathbf a_P + \ddot\varphi\,\hat z\times\mathbf r_{G/P} - \dot\varphi^2\mathbf r_{G/P}\big) = \mathbf F,\qquad
+I_P\,\ddot\varphi + m\,(\mathbf r_{G/P}\times\mathbf a_P)_z = M_P,$$
+a symmetric $3\times3$ system per body (`rigid_body_accelerations`); $I_P$ is the polar inertia
+about $P$ (the piece value is the parallel-axis shift already used). `cm_coupling=True` is
+the production default (in `PRODUCTION`); with `False` (the model as integrated before
+2026-09) the coupling terms are dropped, i.e. $P$ is treated as the CM. Measured on the production orbit (2026-09, with the
+2.14 mm section-estimate rotor offset, before the CAD value) the coupling leaves the rotor
+untouched ($\delta\varphi_r$ within 0.8 % of its range, journal loss $-0.02$ %) but moves the
+**piece attitude** — the term $m_p(\mathbf r_{G/P}\times\mathbf a_P)_z\approx 6\times10^{-3}$
+N·m from the piece following the groove at $\sim160$ m/s$^2$ enters an attitude balance set by
+moments of $\sim0.1$ N·m — and through the flat-film wedge the flat boundary friction:
+bush loss $55.3\to50.0$ W ($-9.6$ %, flat boundary $-13$ %), OUT flat separation shifted by
+up to 0.15 µm, OUT curved closure 77→75 frames. The coupled form is the exact one and is
+the default; every number under `results/data/` and in the caches was regenerated with it
+(2026-09-17).
+
 **Numerics.** The squeeze films are extremely stiff (a fast $\sim3\times10^{-8}$ s
 overdamped eigenvalue: $\dot{\mathbf{e}}_c\!=\!0.01$ m/s already gives $\sim$kN). BDF
 with a uniformly tight `atol` pins to that timescale forever; a **loose absolute
@@ -1755,7 +2004,7 @@ balance closes, the penetration collapses to sub-3 µm, and $N_c$ is revolution-
 reference to $\le10^{-4}$ — bush curved vs the long-bearing Sommerfeld load, bush flat
 vs the Reynolds fixed-incline slider, journal vs Ocvirk (figures
 `bush_film/reynolds_{curved_vs_long_bearing, flat_vs_incline_slider, journal_vs_ocvirk}.png`,
-one per film). Implemented in `mochi.rotor_bush_dynamics`
+one per film). Implemented in `mochi.film9.dynamics`
 (`integrate_rotor_bush_orbit` → `RotorBushOrbit`, `seal_contact=True` by default); tests
 `tests/test_rotor_bush_dynamics.py` (13); figures
 `bush_film/film_clearance_{journal, bush_curved, bush_flat}.png`
@@ -1768,8 +2017,11 @@ and two bush pieces at the most-loaded angle -- the full assembly at true scale,
 bush and journal clearances at one uniform exaggeration factor with the piece/groove centre
 offsets, showing the IN piece run into near-contact), and
 `bearing_load/friction_dynamic_vs_quasistatic.png` (per-film quasi-static vs dynamic:
-bush ×3.3, journal ×1.0, seal ×3.7, total ×1.6). **Gas-pressure film boundary conditions — a finding (`gas_film_boundary=True`, opt-in;
-the default keeps the validated hydrodynamic films).** The 1-D
+bush ×3.3, journal ×1.0, seal ×3.7, total ×1.6). **Gas-pressure film boundary conditions — unconditional.** They were the opt-in
+`gas_film_boundary=True` until the flag was removed: the chamber and crank-side pressures, the
+sealing land that follows from them, and the cavitation floor that only exists once a film is
+connected to a chamber are the machine, not a modelling layer, and leaving them off by default
+meant an omitted keyword silently selected a different piece. The 1-D
 film solvers accept chamber/crank gas pressures at the ends
 (`arc_film_force`/`flat_slider_film` `pressure_start_pa`/`pressure_end_pa`), superposing
 the Poiseuille gas-bias field (`poiseuille_bias_pressure`; Reynolds is linear in $p$, and
@@ -1821,7 +2073,7 @@ the loss in one step. Implemented: the sliding kinematics, a **quasi-static $N_c
 (`contact_normal_force_n` — the rigid-contact / journal-tangential limit: the contact
 reacts the net outward radial load, gas radial + centrifugal, clamped $\ge0$), the
 boundary law, a mixed-EHL law, and the **self-consistent contact rung** below
-(`mochi.rotor_cylinder`; tests, 15).
+(`mochi.common.contact`; tests, 15).
 
 **Result — the two closures compared.** The estimated contact load is modest,
 $N_c\approx50$ N mean / $190$ N peak (the crank-pin journal takes the gas load; the
@@ -1848,8 +2100,11 @@ rotor to the fixed vane and loads the journal (attribution in §4.14). Take the 
 $\dot W_{r\text{-}c}\approx11$ W as the value of record; the free-rotor value below
 under-predicts by $\sim2\times$. `integrate_sealing_contact` replaces the
 arbitrary penalty with the **physical compliant Hertz line contact**
-(`hertz_line_contact_force_n`, Palmgren: $\delta[\text{mm}]=3.84\times10^{-5}\,
-Q^{0.9}/L^{0.8}$ — $\sim0.22\,\mu$m deflection at $100$ N) added to the §4.13 rotor EOM
+(`hertz_line_contact_force_n`, Palmgren: $\delta[\text{mm}]=C_P\,
+Q^{0.9}/L^{0.8}$ — $\sim0.22\,\mu$m deflection at $100$ N; $C_P=3.84\times10^{-5}$ is the
+bearing-steel fit, and since the Hertz line-contact approach scales as $1/E'$ to leading
+order the R22 seal (SKD11 on STS 440C, $E'=223.7$ GPa Hertz definition) uses
+$C_P=3.84\times10^{-5}\times230.8/223.7=3.96\times10^{-5}$, `SEAL_PALMGREN_COEFF`, 2026-11-26) added to the §4.13 rotor EOM
 as a one-sided radial reaction + sliding friction, and integrates to the steady orbit.
 The load then splits between the journal film and the contact **by their true
 stiffnesses**, closing $N_c(\theta)$ with no free parameter. Result: the $\sim6\,\mu$m
@@ -1876,7 +2131,7 @@ only for comparison)** — even the free-rotor $6.7$ W already reaches the journ
 and the
 earlier "tens of W" (pessimistic $N_c$) and "1–3 W" (rigid, no inertia) both bracketed
 it loosely. Implemented in
-`mochi.rotor_cylinder` (`integrate_sealing_contact` → `SealContactOrbit`;
+`mochi.common.contact` (`integrate_sealing_contact` → `SealContactOrbit`;
 `hertz_line_contact_force_n`); tests `tests/test_rotor_cylinder.py` (17).
 
 **Full-EHL check — the seal does not float.** Two normal-law idealisations were tested.
@@ -1905,7 +2160,7 @@ the seal. The recommended closure is the **specific film thickness**
 $\Lambda=h_{\min}/\sigma$ with $h_{\min}$ from the Dowson–Higginson line-contact EHL
 formula (entrainment $\bar u=\tfrac12|v_\text{slide}|$, since the bore is stationary),
 composite roughness $\sigma\approx0.1$–$0.3\,\mu$m, POE pressure–viscosity
-$\alpha\approx13$–$20$ GPa$^{-1}$, steel $E'\approx226$ GPa. Regimes: $\Lambda>3$
+$\alpha\approx13$–$20$ GPa$^{-1}$, $E'=223.7$ GPa (SKD11–STS 440C, `E_PRIME_SEAL_PA`). Regimes: $\Lambda>3$
 full-film (viscous shear only), $1<\Lambda<3$ mixed, $\Lambda<1$ boundary. In the mixed
 band the load and friction split between the film (Patir–Cheng average-flow) and the
 asperities (Greenwood–Tripp, carrying $\mu_b\approx0.05$–$0.1$); the EHL film force
@@ -1924,6 +2179,63 @@ machine modelled here): "Development of swing compressor for alternative refrige
 compressor …," *Int. J. Refrigeration* (2019). Foundational tribology:
 Dowson–Higginson (EHL film thickness), Greenwood–Tripp (asperity contact),
 Patir–Cheng (average-flow mixed lubrication).
+
+### 4.16 Film-less bush contact model (simplification study, 2026-11-22)
+
+`src/mochi/gt7/bush_contact6.py`, spec `docs/BUSH_6DOF_CONTACT_MODEL_SPEC.md`. A reduced
+model to compare against §4.14, not a replacement for it: the two bush pieces are rigid
+bodies held between the groove and the vane by **point contacts only**. There is no 1D
+Reynolds film on either face and no squeeze damping.
+
+- **Unknowns.** Piece centres and attitudes $(x_k, y_k, \varphi_k)$, $k$ = IN, OUT, and (M1
+  only) the rotor attitude deviation $\delta\varphi_r$. Rotor models: M0 prescribes the rotor
+  position and attitude; M1 prescribes $O_b = O_c$ (journal clearance ignored) and solves
+  $\delta\varphi_r$ from the rotor moment balance; M2 replays $\mathbf e_c(\theta)$ and
+  $\delta\varphi_r(\theta)$ from a §4.14 orbit (trigonometric interpolation) and solves the
+  pieces only.
+- **Geometry.** Copied from the §4.14 `evaluate` closure: land $\cap$ face, true separations
+  $h_c(\beta) = c_c - \mathbf e_h\cdot(\cos\beta, \sin\beta)$ and
+  $h_f(s) = c_f - (\delta_k - w\gamma_k) + s\gamma_k$ with $\gamma_k = -\mathrm{side}_k\varphi_k$
+  and the wetted-pad shift $w$. (The spec's 2.4 writes $-w\gamma_k$; the code has
+  $+w\gamma_k$ because $s$ is measured from the wetted centre, which sits $w$ toward the
+  chamber-side opening. The code was kept.)
+- **Gas.** The closed seven-segment contour of §4.14. The five uniform strips are unchanged;
+  the two former film segments carry a pressure **linear** between their end gases (land:
+  crank side ↔ own chamber; wetted flat: crank side ↔ own chamber), integrated in closed form so a
+  uniform pressure gives zero resultant to round-off (V1: $6\times10^{-13}$ N).
+- **Contact.** $N_\beta = 121$ / $N_s = 81$ nodes, trapezoid areas $\Delta A_i = H\Delta s_i$.
+  Default law Greenwood–Tripp (same $p_\mathrm{asp}$ as §4.14; V3 reproduces the §4.14 sums to
+  $3\times10^{-16}$); sensitivity law Winkler $p = E'\max(-h,0)/\ell_w$. Dynamics only:
+  Hunt–Crossley $p = p_\mathrm{law}\max(1 - \chi\dot h, 0)$, $\chi = 300$ s/m. Measured on one
+  G–T node at 1 mm/s this gives $c_e = 0.833$ (independent of node area, as G–T is close to a
+  power law), inside the 0.7–0.9 band, so $\chi$ was not re-tuned. Friction per node:
+  $f_t = -\mu_b N v_\mathrm{rel}/\sqrt{v_\mathrm{rel}^2 + v_\mathrm{ref}^2}$, slip taken at the node
+  (piece point minus groove point on the curved face; piece point on the fixed vane on the flat).
+- **Rotor (2.6 of the spec).** $N_c = m_r\omega^2 e$ (176 N at 3600 rpm) replaces the Hertz
+  seal; $\mathbf F_\mathrm{seal} = -N_c\hat u - \mu_s N_c\,\mathrm{sgn}(v)\hat t$ with
+  $\hat t = \hat z\times\hat u$, the direction along which `contact_sliding_speed_m_s` measures
+  the rotor surface speed, so the friction opposes the slide. The §4.14 code applied the
+  opposite tangential sign until 2026-11-23 ($+\mu N_c\,\mathrm{sgn}(v)\hat t$, positive work on
+  the rotor at every crank angle); it was fixed at the user's request after this study, see
+  the note at the end of §4.14. The 6-DOF results in `results/bush6_contact/` (M2 replay and
+  the 9-DOF comparison) were made with the old sign. $\mathbf F_j$ from the rotor translation balance with the deviation's angular
+  acceleration left out; $M_j = -\mu_j R_j|\mathbf F_j|\,\mathrm{sgn}(\dot\varphi + \omega)$,
+  $\mu_j = 0.01$. The pin turns at $-\omega$ (counter-clockwise positive) and the bore at
+  $\dot\varphi$, so $\dot\varphi + \omega > 0$ always and $M_j$ is clockwise, the same fixed
+  sense as `m_fric` in §4.14.
+- **(A) quasi-static.** Deviation inertia dropped, datum inertia kept (d'Alembert on
+  $O_{p,\mathrm{ref}}$, $I_r\ddot\varphi_\mathrm{ref}$). Given the groove pose the two pieces are
+  independent 3-unknown problems; M1 wraps them in a bracketed scalar root on
+  $\delta\varphi_r$ (1 µm of groove travel is about 1 kN of wedge squeeze, which leaves a joint
+  7-unknown Newton step badly scaled). Two passes: datum slip directions, then the first
+  pass's own Fourier rates. Frames are `floating` on no convergence, cond$(J) > 10^{10}$ or a
+  piece contact load below 1 N.
+- **(B) dynamics.** BDF, rtol $10^{-6}$, atol $10^{-10}$ m / $10^{-8}$ rad / $10^{-6}$ on rates,
+  max step 0.1° of crank. Start from the (A) state at $\theta = 0$, 4 revolutions (up to 8
+  if the last two differ by more than 0.1 µm / 0.01 mrad).
+- **Validity.** No film load support and three to four orders less damping than the squeeze
+  films; contact-phase gaps are Greenwood–Tripp values (0.5–1.5 µm), not film thicknesses;
+  drawing geometry ($\delta = 0$) only.
 
 ## 5. Kinematics and force interfaces
 
@@ -2031,6 +2343,267 @@ Every result should include time, position, velocity, total force, each active
 force contribution, and solver status. Results from failed or incomplete solves
 must remain clearly marked and must not look like successful final states.
 
+### 8.1 Input registry, case definition and the run record (2026-12-03)
+
+`docs/INPUT_REGISTRY_SPEC.md` stages 1–2. **No governing equation, coordinate axis, sign
+convention or body/force assignment changed.** Every value moved verbatim from the `src`
+constants to `inputs/*.toml`; each formula that turns them into model constants stayed in its
+module and is evaluated in the same order. A 1-revolution 유막 9 자유도 orbit and six G–T static
+frames (80 arrays) are bitwise identical before and after both stages
+(`tests/test_inputs_equivalence.py`), so the physics fingerprint stays `e49c0fee2131`. What
+changed is *where a value is defined* and *what a run records*; those definitions follow.
+
+**Where each input is defined.** `inputs/` is the single source (`inputs/README.md`); `src` reads
+it through `mochi.common.inputs`. The constant names quoted elsewhere in this document
+(`ROTOR_MASS_KG`, `E_PRIME_BUSH_ROLLER_PA`, `RECESS_PRESSURE_PA`, …) still exist and are filled
+from it.
+
+| Quantity | Defined in | Code constant (unchanged name) |
+|---|---|---|
+| $E_i$, $\nu_i$, $\rho_i$ of SKD11, SKH51, STS 440C; CAD default $\rho$ | `materials.toml` | `ROLLER_/BUSH_/CYLINDER_YOUNGS_MODULUS_PA` … |
+| CAD $m$, $I$ of roller and piece; rotor CM offset; crank CM radius | `parts.toml` | `ROTOR_CAD_MASS_KG`, `ROTOR_CM_OFFSET_N_M`, … |
+| drawing dimensions (mm), port angles, chamber-side opening, swing bush, journal, axial clearance | `geometry.toml` | `RotaryGeometry.default()`, `SwingBush()`, `JOURNAL_*`, `AXIAL_CLEARANCE_M` |
+| oil, sump temperature, Walther constants, $p_\mathrm{cav}$, pressure–viscosity $\alpha$ | `lubricant.toml` | `OIL`, `LUBRICANT_VISCOSITY_PA_S`, `BUSH_CAVITATION_PRESSURE_PA` |
+| $\sigma$, $\beta_a$, $\eta$, pressure cap; material pair per face; $\mu_b$, $\mu_j$, $\mu_s$; $C_{P,0}$; G–T 7 settings | `contact.toml` | `AsperityParams`, `E_PRIME_*`, `FLAT_BOUNDARY_COEFF`, `SEAL_PALMGREN_COEFF`, `Bush6Config` |
+| grids and revolutions | `numerics.toml` | `PRODUCTION`, `Bush6Config.n_beta` … |
+| $p_\mathrm{suc}$, $p_\mathrm{dis}$, $p_\mathrm{rec}$, $n$, default $f$ | `cases/<case>.toml`; default case named in `registry.toml` | `SUCTION_/DISCHARGE_PORT_PRESSURE_PA`, `RECESS_PRESSURE_PA`, `DEFAULT_POLYTROPIC_EXPONENT` |
+
+Model assumptions stay in code, not in the registry: the valve rise $f_v$
+(`DISCHARGE_VALVE_RISE_FRACTION`, §3.2), the model switches of `PRODUCTION`, algorithm
+tolerances, and the generic steel–steel values of `reference.py`.
+
+**Case pressures (definition).** A case gives each port pressure in exactly one notation; the
+model always receives the absolute pressure in Pa:
+
+$$
+p = \begin{cases}
+v\,k, & v \text{ in kgf/cm}^2\text{A},\\
+\left(v + p_\mathrm{atm}/k\right) k, & v \text{ in kgf/cm}^2\text{G},\\
+v, & v \text{ in Pa (absolute)},
+\end{cases}
+\qquad k = 98\,066.5\ \text{Pa per kgf/cm}^2,\quad p_\mathrm{atm} = 101\,325\ \text{Pa}.
+$$
+
+The default case `chamber_default` is 6.3 / 15.2 / 16.0 kgf/cm²A, $n = 1.10$, $f = 30$ Hz, the
+values the code carried before the move (whether its 16.0 crank-side pressure is a gauge reading is open,
+`R22_CONDITIONS.md` §9.1). SEER A is 5.73 / 16.06 kgf/cm²G with crank-side pressure 16 kgf/cm²G; Pressure
+condition 2 is 5.73 / 22.92 kgf/cm²G with crank side $4.0\times10^{6}$ Pa absolute.
+
+**Derived values (unchanged formulas, now cross-checked).** The loader recomputes, and stops if a
+value differs from its `check_*` entry by more than $10^{-3}$ relative:
+
+$$
+\frac{1}{E'_\mathrm{GT}} = \frac{1-\nu_1^2}{E_1} + \frac{1-\nu_2^2}{E_2},\qquad
+E'_\mathrm{Hertz} = 2E'_\mathrm{GT},\qquad
+C_P = C_{P,0}\,\frac{E_0/(1-\nu_0^2)}{E'_\mathrm{seal}},
+$$
+
+$$
+m = m_\mathrm{CAD}\,\frac{\rho_\mathrm{material}}{\rho_\mathrm{CAD}},\qquad
+I = I_\mathrm{CAD}\,\frac{\rho_\mathrm{material}}{\rho_\mathrm{CAD}},\qquad
+\mu = \nu(T)\,\rho(T),\quad
+\log\log(\nu_\mathrm{cSt}+0.7) = A - B\log T_\mathrm{K},\quad
+\rho(T) = \rho_{15} + \frac{d\rho}{dT}(T-15).
+$$
+
+The `src` modules compute the same constants themselves; `tests/test_inputs_loader.py` requires
+the two to agree bitwise.
+
+**What a run records (the `inputs` stamp).** Before it computes, `integrate_rotor_bush_orbit`
+(§4.14) and `Bush6Model` (§4.16) build, from their *actual arguments*, the input values they
+will use under dotted keys (`case.recess_pa`, `contact.curved.reduced_modulus_pa`,
+`parts.bush_piece_mass_kg`, `geometry.bush.piece_outer_radius_m`, …; list in
+`mochi.common.preflight`). The same builder applied to the registry defaults of the declared
+case gives the expected values. A run is accepted when, for every key,
+
+$$
+\lvert x_\mathrm{used} - x_\mathrm{expected}\rvert \le 10^{-9}\max\left(\lvert x_\mathrm{used}\rvert, \lvert x_\mathrm{expected}\rvert\right),
+$$
+
+where $x_\mathrm{expected}$ is replaced by the declared override if one is given (with a
+reason). NaN on both sides means "not used". If no case is named, the case is the first
+registered one (default first) whose $p_\mathrm{suc}$, $p_\mathrm{dis}$, $p_\mathrm{rec}$, $n$
+equal the run's. Grids, revolutions, rotational speed and model switches are recorded but not
+compared. The result carries the stamp (`inputs_stamp`, cache rows and `meta.json` `"inputs"`).
+The film viscosity of the 9-DOF model is the film solvers' default argument
+(`LUBRICANT_VISCOSITY_PA_S`, bound at import); it is recorded, and cannot be overridden per run.
+
+**Physics fingerprint (definition).** With $H_\mathrm{src}$ the hash of the modules reachable
+from `dynamics` and `chamber`, mapped through `_SAME_PHYSICS_AS`, and $H_\mathrm{in}$ the digest
+of the case-independent input files plus the default case's values
+(`Inputs.physics_digest`):
+
+$$
+\text{fingerprint} =
+\begin{cases}
+H_\mathrm{src}, & H_\mathrm{in} = H_\mathrm{in}^{(0)}(H_\mathrm{src}) \ \text{(the inputs that were in that source)},\\
+\mathrm{sha256}\!\left(H_\mathrm{src} \,\|\, H_\mathrm{in}\right)_{12}, & \text{otherwise}.
+\end{cases}
+$$
+
+So editing a case-independent input invalidates the caches, as editing the source always did;
+a result at a non-default case is checked by its stamp instead.
+
+### 8.2 Coordinate module and load ledger (2026-12-03, direction audit stages 1–2)
+
+`docs/DIRECTION_AUDIT_SPEC.md` stages 1–2. **No governing equation, axis, sign or load
+assignment changed.** The 유막 9 자유도 orbit and the G–T 7 자유도 static frames give the same
+80 arrays to the last bit (`scripts/check_code_move_equivalence.py`), and so do the journal-only
+orbit, the sealing-contact orbit, `prescribed_state` and the cycle trace (89 arrays,
+old against new package). What changed is where the definitions live and that the loads can be
+evaluated at any instantaneous state, not only on the prescribed motion.
+
+**Where the kinematics are defined.** `mochi.common.frames` (below `geometry` and `rigid_body`;
+it imports no other `mochi` module). Every caller in `src` now takes these from it:
+
+| Quantity | Definition | `frames` |
+|---|---|---|
+| crank pin | $O_c = e(\sin\theta, \cos\theta)$, $\dot O_c = e\omega(\cos\theta, -\sin\theta)$, $\ddot O_c = -\omega^2 O_c$ | `crank_pin_position`, `crank_pin`, `pin_body` (spin $-\omega$) |
+| rotor axes | $\mathbf{n} = (\cos\varphi, \sin\varphi)$, $\boldsymbol{\tau} = \hat{\mathbf z}\times\mathbf n$ | `roller_axes` |
+| groove centre | $O_h = O_b + l_g\mathbf n$, $\dot O_h = \dot O_b + l_g\dot\varphi\,\boldsymbol\tau$ | `groove_centre` |
+| piece datum | $O_{p,\mathrm{ref}} = O_c + l_g\mathbf n(\varphi_\mathrm{ref}) + \mathrm{side}_k\,s_\mathrm{shift}\,\hat{\mathbf x}$ | `piece_reference` |
+| face centre | $\beta_{0,k} = (0 \mid \pi) + \varphi_k$; flat normal $\mathbf u = (\cos, \sin)\beta_{0,k}$, $\mathbf v = \hat{\mathbf z}\times\mathbf u$ | `face_centre_angle`, `face_axes` |
+| curved gap | $h_c(\beta) = c_c - (e_x\cos\beta + e_y\sin\beta)$, $\mathbf e = O_p - O_h$ | `curved_gap` |
+| flat gap | $h_f(s) = (c_f^\mathrm{nom} - \delta_k) + s\,\gamma_{f,k}$, $s$ from the flat centre, wetted pad $s \in w_\mathrm{wet} \mp L_f(\theta)/2$, $w_\mathrm{wet} = \tfrac12\max\bigl(L_f - L_f(\theta), 0\bigr)$ (until the $s$ unification below: $s$ from the wetted-pad centre and $\delta_k - w_\mathrm{wet}\gamma_{f,k}$) | `flat_gap`, `wet_offset`, `wetted_pad` |
+| slip | surface `of` relative to surface `relative_to`: $\bigl(\mathbf v_\mathrm{of}(P) - \mathbf v_\mathrm{rel}(P)\bigr)\cdot\hat{\mathbf t}$, $\mathbf v(P) = \mathbf v + \omega\,\hat{\mathbf z}\times(P - O)$ | `slip`, `curved_node_slip`, `flat_node_slip` |
+| curved film spins | $\Omega_c = \tfrac12(\dot\varphi + \dot\varphi_k)$, shear $\dot\varphi - \dot\varphi_k$ (groove relative to piece) | `mean_spin`, `relative_spin` |
+| flat moment, pad-local → world | $M_\mathrm{world} = -\mathrm{side}_k\,M_\mathrm{local}$, the conjugate of $\gamma_{f,k} = -\mathrm{side}_k\varphi_k$ ($M_\mathrm{world}\dot\varphi_k = M_\mathrm{local}\dot\gamma_{f,k}$) | `flat_moment_to_world` |
+| groove height (prescribed) | $y_h = e\cos\theta + \sqrt{l_g^2 - e^2\sin^2\theta}$, the $y$ of $O_h$ when $x_h = 0$ (rig records) | `groove_height_on_vane` |
+
+Added later on 2026-12-03 (user decision on the 13 remaining script sites): the two rows above.
+The $-\mathrm{side}_k$ factor on the flat film moment, the flat asperity moment (유막 9 자유도) and
+the linear flat gas moment (G–T) is now this one function, so the tilt and its moment cannot be
+mirrored apart; the same 80 arrays bitwise identical.
+
+**Dry flat strip (checked 2026-12-03).** Where $L_f(\theta) < L_f$ (16.2 % of the cycle, at most
+0.471 mm at $\theta = 180^\circ$) the strip $s \in [-L_f/2,\,-L_f/2 + 2w_\mathrm{wet}]$ from the flat
+centre, at the crank end, carries no film or asperity contact and is loaded by the crank side
+pressure as one uniform gas segment in both models; it enters the piece force and moment about
+$O_p$. At $\theta = 180^\circ$ it is 15.51 N and 88.94 N mm on each piece (equal and mirrored), and
+the ledger segments $[-L_f/2, -L_f/2 + 2w_\mathrm{wet}]$ and
+$[w_\mathrm{wet} - L_f(\theta)/2,\, w_\mathrm{wet} + L_f(\theta)/2]$ tile the flat without gap or overlap.
+
+**One flat coordinate $s$ (2026-12-03, user decision).** Until this change the flat solvers
+(`films.flat_slider_film`, `_flat_asperity_contact`, the G–T flat nodes) measured $s$ from the
+centre of the *wetted pad* and were handed the approach shifted to that point,
+$\delta_k - w_\mathrm{wet}\gamma_{f,k}$, with its rate $\dot\delta_k - w_\mathrm{wet}\dot\gamma_{f,k}$;
+the film and asperity moments came back about the pad centre and were moved to the flat centre
+by $-\mathrm{side}_k\,w_\mathrm{wet}N$. Now $s$ is measured from the centre of the whole flat
+everywhere (solvers, contact nodes, ledger, exports, figures):
+
+$$
+h_f(s) = (c_f^\mathrm{nom} - \delta_k) + s\,\gamma_{f,k},\qquad
+\frac{\partial h_f}{\partial t}\Big|_s = -\dot\delta_k + s\,\dot\gamma_{f,k},\qquad
+s \in \bigl[w_\mathrm{wet} - \tfrac12 L_f(\theta),\ w_\mathrm{wet} + \tfrac12 L_f(\theta)\bigr],
+$$
+
+$$
+M_\mathrm{local} = H\!\int p\,s\,\mathrm ds \ \ (\text{about the flat centre}),\qquad
+M_\mathrm{world} = -\mathrm{side}_k\,M_\mathrm{local}.
+$$
+
+The piece equation of motion is still written about $O_p$ (the centre of the curved face); only
+the solver's local origin moved. The flat centre is $O_p + d_f\mathbf u$, so a point of the flat is
+$O_p + d_f\mathbf u + \mathrm{side}_k s\,\mathbf v$; for the normal load $p\,\mathbf u\,H\,\mathrm ds$
+the $d_f\mathbf u$ part has no arm ($\mathbf u\times\mathbf u = 0$), so the moment of the normal
+pressure about the flat centre **is** its moment about $O_p$. The tangential (friction) loads along
+$\mathbf v$ do have the arm $d_f$ and are taken about $O_p$ separately, as before
+(`_flat_tangential_on_piece`, $d_f F_t$). The solver takes `pad_centre_m` $= w_\mathrm{wet}$;
+`wetted_approach` and the two moment transfers are gone. This is the same equation — substitute $s = s_\mathrm{pad} + w_\mathrm{wet}$ — so the
+loads agree to rounding: at 8 fixed states (150–200°, 30°, 90°) the 유막 9 자유도 derivative and
+the G–T piece loads are bitwise identical where $w_\mathrm{wet} = 0$ and within $3.2\times10^{-14}$
+relative where the flat runs dry; the G–T static frames agree to $6\times10^{-16}$ m. The short
+9-DOF orbit of `check_code_move_equivalence.py` does **not** stay within $10^{-12}$: it moves by up
+to $3.9\times10^{-2}$ of the largest value (OUT curved film thickness). A one-ulp change of the
+flat tilt in the old code moves it by $5.5\times10^{-2}$, so this is the orbit amplifying rounding,
+not a change of physics. Film-probe records carry `pad_centre`; records made before carry the
+shifted approach and replay unchanged with `pad_centre = 0`. The flat-film moment channel
+(`piece_detail`, "moment about $O_p$") now includes $-\mathrm{side}_k w_\mathrm{wet}N$, which it
+had left out while the flat ran dry.
+
+Two arithmetic orders of $\ddot O_c$ exist in the code and both are kept, so nothing moves in the
+last bit: `crank_pin` writes $-\omega\cdot\omega\cdot O_c$ (G–T `roller_pose`), `piece_reference`
+writes $(-\omega\cdot\omega\cdot e)\sin\theta$ (G–T static residual).
+
+**Flat face relative to the vane (the generalisation).** With the vane a body
+($O_v$, attitude $\varphi_v$, velocity $\mathbf v_v$, spin $\dot\varphi_v$; fixed in every
+analysis, moved only by the stage-3 invariance tests), the flat quantities are measured in the
+vane's axes $\mathbf e_1 = (\cos\varphi_v, \sin\varphi_v)$, $\mathbf e_2 = \hat{\mathbf z}\times\mathbf e_1$:
+
+$$
+\tilde x_k = \mathbf e_1\cdot(O_p - O_v),\qquad
+\delta_k = s_\mathrm{shift} - \mathrm{side}_k\,\tilde x_k,\qquad
+\dot\delta_k = -\mathrm{side}_k\,\mathbf e_1\cdot\bigl(\dot O_p - \mathbf v_v(O_p)\bigr),
+$$
+
+$$
+\gamma_{f,k} = -\mathrm{side}_k(\varphi_k - \varphi_v),\qquad
+U_k = \mathbf e_2\cdot\bigl(\dot O_p - \mathbf v_v(O_p)\bigr)\ \ (\text{유막 9 자유도 slide speed}).
+$$
+
+For the fixed vane ($O_v = O$, $\varphi_v = 0$, $\mathbf v_v = 0$) these are exactly the old
+$\delta_k = s_\mathrm{shift} - \mathrm{side}_k x_k$, $-\mathrm{side}_k\dot x_k$,
+$-\mathrm{side}_k\varphi_k$ and $\dot y_k$. Likewise the rotor gas force from the chamber table is
+taken in the cylinder's axes and the seal contact uses $O_b - O$. The `pad_moves` flag of the flat
+solver is kept but its argument is now `flat_slide_along_vane(of=piece, relative_to=vane)`, so
+which surface moves is fixed by the argument names.
+
+**State and environment.** `KinematicState` holds the rotor ($O_b$), both pieces ($O_p$), the
+crank pin, the vane and the cylinder; the 9-DOF state also carries $\mathbf e_c$, $\dot{\mathbf e}_c$
+exactly. `LoadEnvironment` holds what is prescribed from $\theta$: rotor gas force and moment,
+the two chamber pressures, the wetted flat length $L_f(\theta)$, the journal entrainment speed, the
+pin–rotor relative spin and the seal sliding speed. `film9_load_model(...).evaluate_state(ks, env)`
+and `Bush6Model.loads(ks, env)` evaluate the loads at any state.
+
+**Differences between the two models found while moving the code (reported, not changed).**
+These are what the stage-3 kinematic-consistency test (T0) is expected to show:
+
+1. Flat slide speed: the G–T node slip is $\mathrm{side}_k\,(\dot O_p\cdot\mathbf v) + \mathrm{side}_k\,\dot\varphi_k d_f$;
+   the 유막 9 자유도 slide speed $U_k$ is that of $O_p$ alone, without $\dot\varphi_k d_f$.
+2. Journal and seal speeds: the 유막 9 자유도 model takes the pin–rotor relative spin and the seal
+   sliding speed from the prescribed motion (`journal_relative_speed_rad_s`,
+   `contact_sliding_speed_m_s` at $\theta$); the G–T journal friction takes the sign of the
+   state's $\dot\varphi + \omega$.
+3. `common/contact.py` `integrate_sealing_contact` (the rotor–cylinder-only orbit) writes the
+   seal friction as $-\mu N\,\mathrm{tangent}\,(-u_y, u_x)$ with
+   $\mathrm{tangent} = -\operatorname{sgn} v$, i.e. $+\mu N \operatorname{sgn}(v)\,\hat{\mathbf t}$ — the
+   sign the 9-DOF model corrected on 2026-11-23 (§4.14). Cause class (2).
+
+**Load ledger.** Each model can report every load where it adds it to an equation of motion, as
+`LoadTerm(name, source, on, partner, force, moment, segment)`: `force` in world axes on the body
+`on`, `moment` about that body's reference point ($O_b$, $O_p$, $O_c$, $O_v$, $O$), `source` one of
+gas, film_pressure, couette, poiseuille, asperity, damping, friction, seal, journal. A reaction on
+the partner is
+
+$$
+\mathbf F_\mathrm{partner} = -\mathbf F,\qquad
+M_\mathrm{partner} = -\bigl(M + (\mathbf r_\mathrm{on} - \mathbf r_\mathrm{partner})\times\mathbf F\bigr),
+$$
+
+except where the model says otherwise, and the ledger records it as applied: the curved-film
+reactions act on the rotor at $O_h$ (moment $l_g\mathbf n\times(-\mathbf F)$ plus the couple), and
+the Poiseuille traction acts on both walls in the **same** direction (the end gas supplies the
+difference; §4.14, 2026-11-26), on the groove and on the vane. G–T contact normal loads are split
+into the elastic part and the damping increment $p\,(\max(1 - \chi\dot h, 0) - 1)$. Fixed bodies
+(vane, cylinder, pin) receive their reactions; they have no equation of motion.
+
+Check (spec §4): per body, $\bigl|\sum\mathbf F_\mathrm{ledger} - \mathbf F_\mathrm{EOM}\bigr| \le
+10^{-12}\sum\lvert\mathbf F_\mathrm{ledger}\rvert$ and the same for moments
+(`tests/test_load_ledger.py`; measured $\le 3\times10^{-16}$ on 5 film9 and 6 G–T states).
+Recording does not change the result (bitwise, tested). Entry points:
+`integrate_rotor_bush_orbit(..., ledger=callback)` (called at each output sample with the terms
+and the per-body totals) and `Bush6Model.ledger(theta, q, qdot)`.
+
+The audit tests T0–T5 that read the ledger (power sign, energy balance, massless-film balance,
+mirror, frame invariance) are stage 3 and are added to this section with their criteria then.
+
+**Direction words (2026-12-03, user decision; wording only).** The end of the groove that opens
+to the piece's chamber is the **chamber side** (챔버 쪽), and the end that opens to the crank
+space is the **crank side** (크랭크 쪽). These names replace "mouth" and "recess" throughout the
+text, including feature names: crank-side pressure ($p_\mathrm{rec}$), crank-side channel, and
+chamber-side opening. Code identifiers and symbols keep their names. No equation, axis, sign or
+quantity changed. The 80 equivalence arrays are bitwise identical (`CHANGES.md`).
+
 ## 9. Open model decisions
 
 The following questions block a physical production solver:
@@ -2047,21 +2620,21 @@ The following questions block a physical production solver:
 - [x] Document the supplied cylinder, rotor, circular-cutout, and vane dimensions.
 - [x] Confirm the vane-tip relation and clearances against CAD: the vane is a
   fixed stepped part of the cylinder with its tip 25 mm from the bore; the
-  2.4 mm ledges run inside the rotor's 14.7 mm recess channel with 0.75 mm
+  2.4 mm ledges run inside the rotor's 14.7 mm crank-side channel with 0.75 mm
   axial clearance per side (Section 3.3). The former invisible reference-line
   rule was removed.
 - [x] Obtain the swing-bush clearances: piece outer radius 7.970 mm with
   its flat face 3.990 mm from the piece center, each piece offset 0.020 mm
   toward its own side to give uniform 0.010 mm films; axial clearance
   0.0085 mm per side, bush height 20.983 mm (Section 3.3).
-- [~] Revisit the recess/bush pressure boundary conditions; the recess
+- [~] Revisit the crank side/bush pressure boundary conditions; the crank side
   spaces stay fixed at 4.0 MPa absolute meanwhile (Section 3.3). **Confirmed for the
   crank-pin journal environment** (2026-07-31): the rotor-centre/crank region is a
   uniform 4.0 MPa (circumferential/radial pressure split, not axial), so the journal
   film carries symmetric $4.0$ MPa axial-end BCs and $p_{cav}=4.0$ MPa (§4.10). The
   bush **film-end** BCs are now resolved from the §3.3 geometry (2026-08, §4.11): the
-  flat pad runs recess$\to$chamber, and the curved film lives on the $86.5^\circ$
-  sealing land whose ends open to the recess channel and the rotor mouth. Two pieces of
+  flat pad runs crank side$\to$chamber, and the curved film lives on the $86.5^\circ$
+  sealing land whose ends open to the crank-side channel and the rotor chamber-side opening. Two pieces of
   this remain open: (i) the **cavitation floor** — the rule adopted is "no lower than the
   lowest connected pressure", but the true value lies between the chamber pressure and
   absolute zero and needs an oil/refrigerant **solubility** model (the bush loss is very
@@ -2076,12 +2649,12 @@ The following questions block a physical production solver:
   $L_j = 21$ mm are now taken from the CAD model (Section 4.7). The radial
   clearance is not a drawn dimension (nominal full-contact fit), so it stays an
   assumed $15\,\mu$m oil-film value, exposed as an editable constant in
-  `mochi.journal_bearing`. The eccentricity-coupled short-bearing model (§4.9,
-  `mochi.ocvirk_bearing`) now consumes it: at the assumed $c_j$ the peak reaction
+  `mochi.common.journal`. The eccentricity-coupled short-bearing model (§4.9,
+  `mochi.common.journal`) now consumes it: at the assumed $c_j$ the peak reaction
   drives $\varepsilon \approx 0.71$ (minimum film $\approx 4.4\,\mu$m), so the
   clearance value directly sets the running film margin.
-- [ ] Decide the oil-film leakage treatment across the recess and bush seals.
-- [x] Resolve the mouth-lip/bore interference: the confirmed G1 lip
+- [ ] Decide the oil-film leakage treatment across the crank side and bush seals.
+- [x] Resolve the chamber-side opening-lip/bore interference: the confirmed G1 lip
   construction (OD cut at 13°, R1.4 × 92.6°, 0.97 mm straight,
   R0.9 × 52.3°) touches the rotor OD only at its tangent point, so no bore
   interference exists at any crank angle; earlier semicircular-lip variants
@@ -2094,16 +2667,16 @@ The following questions block a physical production solver:
   condensing saturation temperatures.
 - [~] Confirm the discharge-valve opening rise (currently 5 % of the
   discharge-port pressure) against actual valve or measurement data. Section 3.8
-  now adds the reed valve as a parallel model (`mochi.reed_valve`): the 5% rise is
+  now adds the reed valve as a parallel model (`mochi_legacy.reed_valve`): the 5% rise is
   the reed opening preload, and the finite geometric port area yields an emergent
   discharge overpressure (~+0.5 MPa, ~51 W loss at the supplied port size).
   Remaining: reed dynamics/back-flow and the true port size/discharge coefficient
   vs measurement.
 - [x] Obtain the clearance volume the recompression phase starts from: it is
   not a supplied number but a derived one, 0.165 cm³ trapped at
-  $2\pi-\delta$ (0.193 cm³ before the vane-root blend), all of it rotor mouth
+  $2\pi-\delta$ (0.193 cm³ before the vane-root blend), all of it rotor chamber-side opening
   cavity gas. The circular-rotor approximation gave 0.00138 cm³ and diverged.
-  Cross-checked against the independently recorded 30 mm² mouth free area of
+  Cross-checked against the independently recorded 30 mm² chamber-side opening free area of
   Section 3.3, measured here as 24.0 mm² (Section 3.4).
 - [x] Fix which port $\varphi$ belongs to and how the supplied angles are
   referenced (confirmed 2026-07-23). $\varphi$ is the **suction**-port
@@ -2125,7 +2698,7 @@ The following questions block a physical production solver:
   to be small, but it has not been quantified (Section 3.4).
 - [x] Add leakage, or state the recompression peak as an upper bound
   wherever it is used. Added as the parallel Section 3.7 mass-balance model
-  (`mochi.leakage`): a single equivalent orifice caps the peak (10.0 → ~9.7 MPa
+  (`mochi_legacy.leakage`): a single equivalent orifice caps the peak (10.0 → ~9.7 MPa
   at a 5 µm gap) and yields the volumetric efficiency (η_v ≈ 0.92). The
   `port_timed_pressures` baseline still reports the ~10 MPa no-leakage upper
   bound. Remaining: the assumed effective gap (5 µm, editable) and the R410A

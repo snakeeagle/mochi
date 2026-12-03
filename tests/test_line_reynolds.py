@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from mochi.line_reynolds import poiseuille_bias_pressure, solve_line_pressure
+from mochi.common.films import poiseuille_bias_pressure, solve_line_pressure
 
 
 def _grid(n, length):

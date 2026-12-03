@@ -1,9 +1,9 @@
-"""Tests for the Greenwood-Tripp asperity contact (:mod:`mochi.asperity_contact`)."""
+"""Tests for the Greenwood-Tripp asperity contact (:mod:`mochi.common.contact`)."""
 
 import numpy as np
 import pytest
 
-from mochi.asperity_contact import AsperityParams, greenwood_tripp_pressure
+from mochi.common.contact import AsperityParams, greenwood_tripp_pressure
 
 
 def test_roughness_parameter_in_literature_range():

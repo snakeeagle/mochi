@@ -5,16 +5,20 @@ import math
 import pytest
 from scipy.integrate import solve_ivp
 
-from mochi.chambers import build_cycle_trace
-from mochi.journal_bearing import JOURNAL_CLEARANCE_M
-from mochi.kinematics import RotaryGeometry
-from mochi.ocvirk_bearing import (
+from mochi.common.chamber import RECESS_PRESSURE_PA, build_cycle_trace, true_gas_load
+from mochi.common.geometry import RotaryGeometry
+from mochi.common.journal import (
+    JOURNAL_CLEARANCE_M,
+    ROTOR_MASS_KG,
+    _film_force_on_rotor,
     crank_pin_entrainment_speed_rad_s,
     equilibrium_eccentricity_ratio,
+    integrate_rotor_orbit,
     short_bearing_force,
 )
-from mochi.rotor_dynamics import ROTOR_MASS_KG, _film_force_on_rotor, integrate_rotor_orbit
-from mochi.true_gas_force import true_gas_load
+
+#: Rotor gas-load arguments with no model default (groove-arc split, 2026-11-26).
+GAS = {"recess_pressure_pa": RECESS_PRESSURE_PA, "land_mode": "linear"}
 
 TRACE_SAMPLES = 72
 TRACE_STEP_M = 2.0e-4
@@ -46,7 +50,7 @@ def test_static_film_force_cancels_the_gas_load(theta_deg, trace) -> None:
     geometry = RotaryGeometry.default()
     clearance = JOURNAL_CLEARANCE_M
     theta = math.radians(theta_deg)
-    gas = true_gas_load(geometry, theta, trace=trace).rotor_force_n
+    gas = true_gas_load(geometry, theta, trace=trace, **GAS).rotor_force_n
     load = math.hypot(*gas)
     entrainment = crank_pin_entrainment_speed_rad_s(geometry, theta)
     eps = equilibrium_eccentricity_ratio(load, entrainment, clearance_m=clearance)
@@ -71,7 +75,7 @@ def test_frozen_load_settles_to_quasi_static(trace) -> None:
     clearance = JOURNAL_CLEARANCE_M
     mass = ROTOR_MASS_KG
     theta = math.radians(200.0)
-    gas = true_gas_load(geometry, theta, trace=trace).rotor_force_n
+    gas = true_gas_load(geometry, theta, trace=trace, **GAS).rotor_force_n
     entrainment = crank_pin_entrainment_speed_rad_s(geometry, theta)
     eps_qs = equilibrium_eccentricity_ratio(math.hypot(*gas), entrainment, clearance_m=clearance)
 

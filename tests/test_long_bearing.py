@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from mochi.arc_film import arc_film_force
-from mochi.long_bearing import (
+from mochi.common.films import arc_film_force
+from mochi.common.verification import (
     half_sommerfeld_attitude_rad,
     long_bearing_load,
     sommerfeld_pressure,
@@ -107,8 +107,8 @@ def test_arc_film_matches_long_bearing_sommerfeld(eps):
         0.0,
         0.0,
         ENTRAINMENT,
-        arc_center_rad=math.pi / 2,
-        arc_half_span_rad=math.pi / 2,  # spans [0, pi], the converging half
+        beta_start_rad=0.0,
+        beta_end_rad=math.pi,  # the converging half
         radius_m=RADIUS_M,
         length_m=LENGTH_M,
         clearance_m=CLEARANCE_M,
@@ -141,8 +141,8 @@ def test_arc_film_matches_long_bearing_when_rotated():
         0.0,
         0.0,
         ENTRAINMENT,
-        arc_center_rad=phi + math.pi / 2,  # converging half runs from phi to phi + pi
-        arc_half_span_rad=math.pi / 2,
+        beta_start_rad=phi,  # converging half runs from phi to phi + pi
+        beta_end_rad=phi + math.pi,
         radius_m=RADIUS_M,
         length_m=LENGTH_M,
         clearance_m=CLEARANCE_M,

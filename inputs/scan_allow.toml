@@ -1,0 +1,139 @@
+# tools/check_inputs.py --scan-scripts (tools/scan_scripts.py) 에서 일부러 허용하는 항목
+# (INPUT_REGISTRY_SPEC 6.6절). 이 파일은 입력 digest 에 넣지 않는다.
+#
+# 항목 하나의 꼴:
+#
+# [[allow]]
+# file = "scripts/make_marker_order.py"   # scripts/ 기준 경로 또는 파일 이름
+# condition = "d"                         # a–f
+# line_pattern = "sin\\(theta\\)"          # (선택) 그 줄의 소스에 대한 정규식. 없으면 파일 전체
+# pattern = "pin"                         # (선택) 검출 이름에 대한 정규식: (d) 는 6.6.1절 패턴 이름
+#                                         #   (pin, groove, n_hat, arc_center, approach, tilt,
+#                                         #   curved_gap, flat_gap, slider_crank, film_force),
+#                                         #   (a) 는 "4.5 = geometry.rotary.eccentricity_mm [mm]" 꼴
+# frame = "rig"                           # (선택, (d) 만) reference | rig
+# reason = "어느 좌표계인지, 모델 좌표와 어떻게 바뀌는지"   # 필수
+#
+# 아래 여섯은 6.6.1절이 정한 "의도적으로 다른 좌표계" 스크립트다. 모델 좌표(world, m)는 실린더
+# 중심 원점, +y = 베인 쪽(크랭크각 0), +x = 흡입 쪽, 크랭크 핀 O_c = e(sin θ, cos θ), 홈 중심
+# O_h = O_b + ℓ_g(cos φ, sin φ) (mochi.common.geometry.prescribed_state).
+
+[[allow]]
+file = "scripts/make_marker_order.py"
+condition = "d"
+frame = "rig"
+reason = "부품 도면 좌표(몸체 좌표, mm): 부시·롤러 표식은 홈 중심 O_h 원점, 베인 표식은 모델과 같은 실린더 중심 원점. world() 가 모델 좌표로 옮긴다: 부시는 O_h(θ) 만큼 평행이동, 롤러는 O_h 둘레로 자세 변화(rotor_orientation_rad − θ=0 값)만큼 돌린 뒤 평행이동, 베인은 그대로 (prescribed_state, m → mm ×10³). 걸린 sin/cos 식은 보어 원 위 눈금을 그리는 DXF 작도다"
+
+[[allow]]
+file = "scripts/make_offset_contour_order.py"
+condition = "d"
+frame = "rig"
+reason = "부품 도면 좌표(몸체 좌표, 도면 mm·표 µm): 베인은 베인 끝 가운데 원점·+x = 흡입 구멍 쪽, 부시는 조각 원호 중심 원점(평면 x = ±3992 µm), 롤러는 원형 홈 중심 원점·+y = 홈 입구 쪽. 모델 좌표로는 옮기지 않는다(도면만 씀). 모델과의 관계는 make_marker_order 와 같다: 부시·롤러 원점 = O_h(θ), 롤러는 자세 변화만큼 회전, 베인 원점 = 모델 (0, 베인 끝 y). 걸린 cos/sin 식은 윤곽 원호를 그리는 작도다"
+
+[[allow]]
+file = "scripts/make_vane_lines_order.py"
+condition = "d"
+frame = "rig"
+reason = "실린더 도면 view A 좌표(mm·µm): 원점 = 베인 끝 가운데, +x = 흡입 구멍 쪽, +y = 보어 쪽. 베인은 모델에서 움직이지 않으므로 모델 좌표와는 평행이동만 다르다: 이 원점 = 모델 (0, prescribed_state(θ=0).vane_tip_m[1]) (m → mm ×10³)"
+
+[[allow]]
+file = "scripts/ws_case.py"
+condition = "d"
+frame = "rig"
+reason = "실험 영상 좌표: field_kit/lib 의 bench(키트 사본)가 쓰는 world mm 와 추적기 9 자유도(dof_9.csv, µm·µrad → FAC 로 mm·rad). 키트 world mm = 모델 world m × 10³, 홈 중심은 bench.truth.groove_centre_mm(θ, dof) 로 모델 O_h 와 같은 식. 막 두께는 키트 shapes._films 를 감싸 부시 원호 반경만 위치별 w(s) 로 바꾼다(h_c 에 10³ × (R − R_v − w) 더함)"
+
+[[allow]]
+file = "scripts/ws_flatplate_case.py"
+condition = "d"
+frame = "rig"
+reason = "ws_case 와 같은 실험 영상 좌표(키트 world mm, 추적기 9 자유도)를 ws_case·rig_shape_consistency 를 통해 그대로 쓴다. 부시 가시 윤곽은 rig_shape_consistency 의 몸체 좌표(원호 중심 원점, 평면 수직)에서 온다. 모델 좌표와의 관계는 ws_case 와 같다(mm = m × 10³)"
+
+[[allow]]
+file = "scripts/rig_shape_consistency.py"
+condition = "d"
+frame = "rig"
+reason = "부시 형판 몸체 좌표(field_kit/shapes/r22_image_mean.json, mm): 원점 = 원호 중심, 평면 수직, 흡입 조각(BS) +x / 토출 조각(BD) −x 거울. 프레임마다 추적기 자세(er_wmap.pkl 의 dof)로 영상 위에 놓는다: 조각 원점 = 9 자유도의 조각 위치, 회전 = 조각 자세. 모델 좌표와는 키트 world mm = 모델 m × 10³"
+
+# 아래는 2026-12-03 frames 이전(DIRECTION_AUDIT_SPEC §3.2) 때 더한 것: 그림·덱의 작도(원·호·화살표
+# 끝점을 극좌표로 찍는 것)라서 (d) 패턴 모양이지만 기구학 정의가 아니다. 모델 좌표의 값을 다시
+# 정의하지 않으므로 mochi.common.frames 로 옮길 대상이 아니다. 줄 단위로 좁혀 허용한다.
+
+[[allow]]
+file = "scripts/bush6_fbd_figs.py"
+condition = "d"
+pattern = "groove"
+line_pattern = 'ex, ey = x \+ r \* cos\(end\), y \+ r \* sin\(end\)'
+reason = "그림 작도: 자유물체도의 모멘트 기호(270° 호) 끝 화살표 위치 = 기호 중심 + 반경 r × (cos, sin)(끝각). 홈 중심이 아니고 모델 좌표와 무관한 그림 좌표"
+
+[[allow]]
+file = "scripts/film_pressure_snapshot.py"
+condition = "d"
+pattern = "n_hat|groove"
+line_pattern = 'nb = np\.array\(\[cos\(b\), sin\(b\)\]\)|base = oh \+ Rg \* nb|annotate\("", base \+ L \* nb, base'
+reason = "그림 작도: 홈 면 압력 화살표. b 는 곡면 막 절점의 월드 각 β, base = 그림 위 O_h + R_g (cos β, sin β) 는 홈 원 위의 점(mm). 롤러 n̂ 이나 홈 중심의 재정의가 아니다(O_h 자체는 같은 파일 위쪽에서 frames.groove_centre 로 구함)"
+
+[[allow]]
+file = "scripts/generate_results.py"
+condition = "d"
+pattern = "pin"
+line_pattern = 'outer\.append\(\(bore \* sin\(a\), bore \* cos\(a\)\)\)|inner\.append\(\(rho \* sin\(a\), rho \* cos\(a\)\)\)'
+reason = "그림 작도: _fill_crescent_sector 가 실린더 보어 원(bore)과 롤러 외곽(rho, 극좌표 반경)을 크랭크각 방향(+y 에서 시계)으로 찍어 초승달 영역을 칠한다(mm). 크랭크 핀이 아니다"
+
+[[allow]]
+file = "scripts/generate_results.py"
+condition = "d"
+pattern = "pin"
+line_pattern = 'groove_y \+ ray_len \* cos\(radians\(ray_ang\)\)'
+reason = "그림 작도: 조각 곡면 끝(37.07°)을 가리키는 주석 화살표 끝점 = 홈 중심 + ray_len × (sin, cos)(그림 각). 크랭크 핀이 아니다"
+
+[[allow]]
+file = "scripts/generate_results.py"
+condition = "d"
+pattern = "pin"
+line_pattern = 'tx, ty = bore \* sin\(theta_r\), bore \* cos\(theta_r\)|xy=\(bore \* sin\(theta\), bore \* cos\(theta\)\)|contact = \(bore_mm \* sin\(angle_rad\), bore_mm \* cos\(angle_rad\)\)'
+reason = "그림 작도: 롤러–실린더 밀봉 접점 T 를 보어 원 위, 크랭크각 방향의 점(반경 = 보어 반경, mm)으로 찍는 주석 위치. 크랭크 핀(반경 e)이 아니고, frames 에는 밀봉 접점 함수가 없다"
+
+[[allow]]
+file = "scripts/generate_results.py"
+condition = "d"
+pattern = "groove"
+line_pattern = 'jx, jy = ojx \+ r_jz \* cos\(a_s\), ojy \+ r_jz \* sin\(a_s\)|xy=\(rx \+ axis_len \* cos\(orient\), ry \+ axis_len \* sin\(orient\)\)|\(cx \+ r_prime \* cos\(base\), cy \+ r_prime \* sin\(base\)\)'
+reason = "그림 작도: 저널 개념도의 원주각 α 위 점(ojx + r cos α), 롤러 자세 화살표 끝(rx + 13 mm × (cos, sin) 자세), 확대 그림의 조각 호 가운데 주석 위치(cx + r′ (cos, sin) 면 중심각). 모두 그림 좌표의 극좌표 점이고 홈 중심 재정의가 아니다(면 중심각 base 는 frames.face_centre_angle 로 구함)"
+
+[[allow]]
+file = "scripts/generate_results.py"
+condition = "d"
+pattern = "pin"
+line_pattern = 'return \(-r \* sin\(ang\), r \* cos\(ang\)\)  # tilt left \(CCW\) from \+y'
+reason = "그림 작도: 기울기 개념도의 _ray 도우미, +y 에서 반시계로 ang 만큼 기운 길이 r 의 선. 크랭크 핀이 아니다"
+
+[[allow]]
+file = "scripts/make_geometry_deck.py"
+condition = "d"
+pattern = "pin|approach"
+line_pattern = 'return centre\[0\] \+ radius_mm \* math\.sin\(a\), centre\[1\] \+ radius_mm \* math\.cos\(a\)|pts = \[\(centre\[0\] - side \* x, centre\[1\] \+ y\) for x, y in local\]'
+reason = "덱 작도(mm): polar() 는 중심에서 +y 기준 시계 각의 점을 찍는 도우미(보어·포트 눈금), schematic_piece 는 조각 윤곽을 side 로 거울 처리해 베인 쪽으로 놓는다. 크랭크 핀·접근량 δ 의 재정의가 아니다"
+
+# 2026-12-03 사용자 결정 (direction audit 1단계 남은 13건): 검증 스크립트의 독립 재계산은 허용한다.
+# 검사 대상 코드(src 의 적분·부호 함수)를 그대로 쓰면 같은 실수를 두 번 하므로 검증이 되지 않는다.
+
+[[allow]]
+file = "scripts/bush6_validate.py"
+condition = "d"
+pattern = "film_force"
+line_pattern = 'np\.sum\(-pl\.curved\.normal_n \* np\.(cos|sin)\(pl\.curved\.coord\)\)'
+reason = "검증 V3 의 독립 재계산: G-T 곡면 접촉력을 절점 법선력 합 (−Σ N cos β, −Σ N sin β) 으로 다시 더해 유막 9 자유도 helper _curved_asperity_contact 와 비교한다. 좌표는 모델과 같은 world, β 는 조각 원호 각"
+
+[[allow]]
+file = "scripts/bush6_validate.py"
+condition = "d"
+pattern = "tilt"
+line_pattern = 'ref_m = -side \* f_m  #'
+reason = "검증 V3 의 독립 재계산: helper 의 패드 국소 모멘트(2026-12-03 부터 평면 중심 기준)에 world 부호 −side 를 곱한다. 기울기 정의가 아니라 그 짝인 모멘트 변환(src 는 frames.flat_moment_to_world)이며, 검사 대상과 독립이어야 해서 손으로 쓴다"
+
+[[allow]]
+file = "scripts/cavitation_reynolds_check.py"
+condition = "d"
+pattern = "film_force"
+line_pattern = '-radius \* height \* float\(np\.trapezoid\(p \* np\.(cos|sin)\(beta\), dx=d\)\)'
+reason = "검증용 독립 재계산: production 과 Reynolds(Swift–Stieber) 로 다시 푼 곡면 압력장을 같은 식 F = −R H ∫ p (cos, sin) β dβ 로 적분해 비교한다. 좌표는 모델과 같은 world, β 는 조각 원호 각"

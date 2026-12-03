@@ -1,0 +1,43 @@
+# 윤활유. 점도·밀도는 mochi.common.oil 이 Walther 식(ASTM D341)과 선형 밀도로 계산한다.
+# 명세: docs/oil_change_POE_VG32_median.md (2026-10-21).
+
+oil = "POE_VG32_MEDIAN"           # 쓰는 오일 (아래 [oils] 의 이름)
+temperature_c = 75.0              # 섬프 온도, 잠정 70–80 °C 의 가운데 (실측 전)
+cavitation_pressure_pa = 0.0      # 부시 막 공동 압력. 하한값이지 추정값이 아님 (film9/dynamics.py 설명)
+pressure_viscosity_coeff_per_pa = 15.0e-9   # POE, α ≈ 15 GPa⁻¹ (시일 혼합 EHL)
+legacy_poe_vg68_80c_pa_s = 0.010  # 2026-10-21 이전 오일 (POE VG68, 약 80 °C, 상수). 비교 기록용
+source = "docs/oil_change_POE_VG32_median.md; 온도는 과열도 25–35 K 기준 잠정값"
+check_viscosity_pa_s = 0.009535   # 75 °C 의 동점도 × 밀도
+check_density_kg_m3 = 949.2
+
+[oils.POE_VG32_MEDIAN]            # 열 개 제품의 중앙값. Walther 상수는 명세 값
+base_oil = "polyol ester"
+nu40_cst = 31.8
+nu100_cst = 5.65
+walther_a = 9.192204
+walther_b = 3.611210
+rho15_g_cm3 = 0.9930
+drho_dt_g_cm3_k = -0.00073
+valid_min_c = 0.0
+valid_max_c = 120.0
+source = "명세 2.1"
+
+[oils.POE_VG32_LOW]               # 열 개 중 하한 (ENEOS Ze-GLES RB32 기준). Walther 상수는 두 점에서 계산
+base_oil = "polyol ester"
+nu40_cst = 29.3
+nu100_cst = 5.0
+rho15_g_cm3 = 0.947
+drho_dt_g_cm3_k = -0.00073
+valid_min_c = 0.0
+valid_max_c = 120.0
+source = "명세 4.1"
+
+[oils.POE_VG32_HIGH]              # 열 개 중 상한 (Fuchs Reniso Triton SEZ 32 기준)
+base_oil = "polyol ester"
+nu40_cst = 32.0
+nu100_cst = 6.1
+rho15_g_cm3 = 1.004
+drho_dt_g_cm3_k = -0.00073
+valid_min_c = 0.0
+valid_max_c = 120.0
+source = "명세 4.1"

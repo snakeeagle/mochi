@@ -1,4 +1,8 @@
-"""Tkinter test GUI for prescribed rotary-compressor motion."""
+"""Prescribed-motion Tkinter viewer.
+
+One file per component (2026-10-04). Merged from: ``mechanism``.
+Each section below starts with that module's original documentation.
+"""
 
 from __future__ import annotations
 
@@ -9,30 +13,32 @@ from collections.abc import Callable
 from tkinter import font as tkfont
 from tkinter import ttk
 
-from mochi.chamber_volume import SwingBush
-from mochi.chambers import (
+from mochi.common.chamber import (
     ChamberSeparationError,
     chamber_areas,
     chamber_pressures,
     in_seal_over_window,
     seal_over_half_angle_rad,
 )
-from mochi.kinematics import (
+from mochi.common.geometry import (
     MM,
+    CharacteristicAngles,
     PrescribedState,
     RotaryGeometry,
-    port_position,
-    prescribed_state,
-    vane_fillet_geometry,
-)
-from mochi.ports import (
-    CharacteristicAngles,
+    SwingBush,
     characteristic_angles,
     discharge_window,
     port_open_area_m2,
+    port_position,
+    prescribed_state,
+    rotor_contour,
     suction_window,
+    vane_fillet_geometry,
 )
-from mochi.rotor_profile import rotor_contour
+
+# ================================================================================================
+# mechanism -- Tkinter test GUI for prescribed rotary-compressor motion.
+# ================================================================================================
 
 CanvasTransform = Callable[[float, float], tuple[float, float]]
 
@@ -204,7 +210,7 @@ class RotaryCompressorApp:
                 "The chamber line uses the\n"
                 "circular-rotor approximation.\n"
                 "True-geometry volumes including\n"
-                "the mouth and bush are too slow\n"
+                "the chamber-side opening and bush are too slow\n"
                 "to draw per frame. Pressures are\n"
                 "absolute."
             ),
@@ -524,9 +530,9 @@ class RotaryCompressorApp:
     ) -> None:
         """Draw the confirmed rotor contour (PHYSICS.md section 3.3).
 
-        The mouth is asymmetric: the inlet side starts from a straight cut in
+        The chamber-side opening is asymmetric: the inlet side starts from a straight cut in
         the outside diameter, the outlet side from an OD tangent. Only the real
-        material edges are stroked, so the mouth stays open to the chamber.
+        material edges are stroked, so the chamber-side opening stays open to the chamber.
         """
 
         contour = rotor_contour(geometry, state.crank_angle_rad)

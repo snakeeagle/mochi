@@ -28,13 +28,13 @@ coupled model.
   **2.8 kW** air-conditioning unit with a high-speed-tool-steel bush on a grey-cast-iron blade.
   Note T02 **Table 1 ≠ Table 3**: Table 1 (`R_c` 30, `R_o` 26.8, `L_p` 10 mm) is the machine
   T02 *simulated*, not the rig.
-* **Kinematics validated against T02 Fig.8.** Running `mochi.reference_swing` on T02's
+* **Kinematics validated against T02 Fig.8.** Running `mochi.film9.reference` on T02's
   *simulation* machine reproduces both published sliding speeds — bush–blade **1.17 vs
   ~1.15 m/s**, bush–cylinder **0.21 vs ~0.20 m/s**. That also pins the one geometric quantity
   neither paper gives, the bush pivot distance: only `a = R_c + R_b` matches the second speed.
 * **Our contact model is the field standard.** T02 eq.(17) is
   `k_c = 4.4086e-5 · E' · (4 − h/σ)^6.804` — the same Greenwood–Tripp fit, coefficient and
-  exponent included, that `mochi.asperity_contact` implements.
+  exponent included, that `mochi.common.contact` implements.
 * **Digitisation is trustworthy.** The Fig.8 digitisation reproduces the four values quoted in
   J08's text to ±0.05 µm on three of them, and — the independent check — the tilt recomputed
   from it via J08 eq.(1) lands at **0.017–0.089°** against the **0.02–0.085°** of Fig.9, peak
@@ -84,7 +84,7 @@ measurement to T02's simulation**.
   angles. The oscillation dominated the RMS, so the sweep could not have resolved the friction
   term either way. Re-tested with a time-integrated harness (§3.1).
 
-  The saturation was specific to that harness. `mochi.rotor_bush_dynamics` time-integrates the
+  The saturation was specific to that harness. `mochi.film9.dynamics` time-integrates the
   piece attitude as an ODE state, so nothing selects between branches; its `min`/`max` clamps
   on approach and tilt are monotone and, measured over a revolution, **never bind**
   (approach peaks at 6.96 / 8.47 µm against a 9.80 µm limit; tilt-clamp activations 0 of 180
@@ -93,7 +93,7 @@ measurement to T02's simulation**.
   an artefact.
 * **Wrong pressure reference — found and fixed.** An early pass referenced the film to the
   suction chamber rather than to the bush's immersion (back) pressure. Referencing to the
-  immersion, as `mochi.rotor_bush_dynamics` already does for our own piece, made the implied
+  immersion, as `mochi.film9.dynamics` already does for our own piece, made the implied
   seat reaction **insensitive to the assumed pad length** (51–60 N across 4.5–8 mm, against
   84–172 N before), and gives a seat contact pressure of **0.1–0.2 MPa** — comfortably
   physical. This corrected a real error in the harness, not in the model.
@@ -160,6 +160,22 @@ moves all three indicators together:
 | RMS (both edges) | — | 5.01 µm | **3.95 µm** |
 | correlation (upper) | — | 0.639 | **0.760** |
 | residual RMS, upper / lower | — | 6.75 / 2.18 µm | **5.34 / 1.62 µm** |
+
+**Expressing that as a percentage — state the denominator.** A normalised RMS is only
+meaningful with its reference named, and the three plausible references give different
+numbers. The convention adopted here is **each edge's own measured peak-to-peak**
+(upper 9.13 µm, lower 6.43 µm), which is the usual normalisation for waveform tracking:
+
+| | residual RMS | / that edge's peak-to-peak |
+|---|---|---|
+| upper | 5.34 µm | **58.5 %** |
+| lower | 1.62 µm | **25.2 %** |
+
+Two cautions. Dividing instead by each edge's *mean* film (8.48 / 5.33 µm) gives 63.0 % /
+30.4 % — the conclusion is insensitive to the choice, so quote either but say which.
+And do **not** quote a combined figure of 31.6 %: that used the full span across both
+edges (12.5 µm) as the denominator, a larger reference than either edge's own swing, so it
+flatters the result and is not the same convention as the per-edge numbers above.
 
 The journal clearance is what controls it: at `c_j = 10 µm` the roller's excursion is 2.2 µm
 and the film swings 0.5–6.2 µm; at 20 µm the excursion is 5.9 µm and the swing reaches
@@ -235,7 +251,7 @@ fitting.
 
 **No parameter in this repository was changed to close the gap.** The seat-friction term was
 added to the *validation harness* only, measured to be ineffective, and not carried into
-`mochi.rotor_bush_dynamics`. Chasing the measurement through the remaining free quantities —
+`mochi.film9.dynamics`. Chasing the measurement through the remaining free quantities —
 flat clearance, seat clearance, effective pad length, `μ_seat`, blade tilt, runout residual:
 six unknowns against two measured waveforms — would be curve fitting, not validation.
 
@@ -257,11 +273,185 @@ rather than as signs.
 
 `results/data/validation/reference_bush_film.dat` (Tecplot ASCII, one point zone over the
 revolution) carries, per shaft angle: measured `h_upper`/`h_lower`, the best-fit model's
-`h_upper`/`h_lower` (the section 3.1 winner, time-integrated), T02's simulated band, the tilt
-from both, and the two residual columns. Plotting `residual_upper_um` alone shows the
-one-signed bias directly.
+`h_upper`/`h_lower`, T02's simulated band, the tilt from both, and the two residual columns.
+Plotting `residual_upper_um` alone shows the one-signed bias directly.
+
+**Which fit those model columns are** (corrected 2026-09-29; this section previously said
+the section 3.1 winner). They are the **section 3.2** result, with the blade freed: the
+columns are bit-identical to `refs/fit_roller.npy`, and differ from `refs/fit_best.npy` by
+up to 7.27 µm. The parameters behind them were printed to stdout and lost, and were
+recovered by re-running the sweep under today's code and matching that file exactly:
+**C_flat = 20 µm, C_seat = 40 µm, L_c = 8.0 mm, c_j = 20 µm**. They now live in
+`mochi.film9.reference.BEST_FIT`.
+
+`refs/fit_best.npy` came from the earlier, blade-fixed harness (commit `1532bfc`), which was
+run out of the working tree and **never committed** -- no script in this repository
+reproduces it. Only `fit_roller` is reproducible.
 
 `refs/` holds the two source papers, the page renders used for digitising, and the digitised
 Fig.8 (`Fig8.csv` as exported by WebPlotDigitizer, `fig8_grid.npy` resampled onto a 5 deg
 grid). The digitisation reproduces the four values J08 quotes in its text to +/-0.05 um on
 three of them, and its recomputed tilt matches Fig.9 in both range and peak angle.
+
+---
+
+## 7. The 9-DOF rig model (2026-09, unfinished)
+
+Sections 1-6 are about the **4-DOF harness** (`mochi.film9.reference`), whose tilt is a
+saturated limiter rather than a solved degree of freedom. To answer "what does the reference
+machine look like when solved the way the production machine is solved", a second model was
+built: `mochi.film9.reference`, carrying the same 18 states as
+`rotor_bush_dynamics` -- roller eccentricity and attitude deviation, and each bush piece's
+centre and attitude, with their nine rates.
+
+**It has never completed a revolution.** Two runs from $\theta = 90°$ stalled at
+$\theta = 201.87°$ (swept $111.87°$, identical to the decimal) with
+`Required step size is less than spacing between numbers`. What follows is what was
+established before stopping, so that resuming does not repeat it. Step counts and the
+Jacobian measurements live in `docs/discretization.md` §4.1; this section records the
+**physics** findings.
+
+### 7.1 What the model got right
+
+Cross-checked against independent calculation and against T02's own symbol list
+($P_0$-$P_3$, $F_1$-$F_4$, $\alpha$, $\varepsilon$):
+
+| Quantity | Value | Check |
+|---|---|---|
+| Piece mass / inertia about $O_p$ / CM offset | 6.4764 g / $1.4026\times10^{-7}$ kg·m² / 3.6569 mm | matches an independent segment calculation |
+| Code offset = blade half-thickness | 2.000 = 2.000 mm | the slot is nominally clearance-free, so $C_\mathrm{flat}$ *is* the curved eccentricity |
+| Friction coefficients | $\mu_c = \mu_p = 0.15$ | T02 Table 2, read from the source PDF |
+| Bush surface speed (entrainment) | 0.241 m/s peak (rms 0.145) | **higher** than production's 0.17 m/s |
+| Seat film load capacity | 191.8 N at $\varepsilon = 0.995$ | carries the required 120 N at $\varepsilon \approx 0.99$ |
+
+At the static equilibrium the tilt lands **inside the measured band with no clamp**:
+
+| | 9-DOF model (static) | J08 measured |
+|---|---|---|
+| $h_u$ | 4.6 - 4.9 µm | 5.4 - 14.5 µm |
+| $h_l$ | 2.65 - 2.68 µm | ~2 - 8 µm |
+| **Tilt** | **0.024 - 0.028°** | **0.0167 - 0.0891°** |
+
+That is the point of the exercise: §3.2's agreement came from a limiter, this comes from
+moment balance. $h_l$ is inside the band; only $h_u$ falls short of it.
+
+### 7.2 Why it diverges: the equilibrium window is 3.6 - 6 µm wide
+
+A static scan of pad force and of the moment-zeroing tilt against the gap:
+
+| Gap | Pad force | Tilt |
+|---|---|---|
+| 2.0 µm | $+221.7$ N | $0.008°$ |
+| 3.6 µm | $+102.3$ N | $0.024°$ |
+| *sign change between 3.6 and 6 µm* | | |
+| 6.0 µm | $-286.7$ N | $-0.056°$ |
+| $\ge 10$ µm | $-120.0$ N | **no tilt solution** (pad sits parallel) |
+
+**Above ~10 µm no tilt zeroes the pad moment.** The pad goes parallel, a parallel pad
+generates no hydrodynamic pressure, and the 0.160 N·m gas ramp then stands alone and spins
+the piece. The CM offset of 3.6569 mm converts that rotation into translation
+($\boldsymbol\alpha \times \mathbf{r}$), which moves the gap further out of the window -- a
+runaway with no restoring branch. An earlier run reached a gap of $-148$ µm, i.e. 1.5 mm
+inside the blade.
+
+Two further facts, both unexplained:
+
+- **The discharge piece converges and the suction piece does not**, under the same conditions
+  (discharge settles at a gap of 3.6 -> 6.0 µm). The asymmetry has no cause yet.
+- **Why the window is only 3.6 - 6 µm wide** is not established. The two unsourced parameters
+  are the prime suspects (§4 item 6): the roller bore radius $0.45R_o = 7.56$ mm -- invented by
+  the 2026-08-14 harness, and its comment ("bore taken as the crank eccentric radius") is
+  wrong, since the throw is $e = 5.2$ mm -- and $c_j = 20$ µm, which is a sweep optimum.
+  Ocvirk capacity goes as $R^3$, so $0.45 \to 0.50$ moves it 37 %.
+
+### 7.3 At the stall, all four films sit on the numerical floor
+
+Intercepting `solve_line_pressure` for one right-hand-side call at the checkpoint state:
+
+```
+films solved in one rhs call: 4
+min film per solve (um): [0.05  0.05  0.05  0.05]
+_MIN_FILM_M floor       = 0.05 um
+```
+
+All four are at $h_\mathrm{min}$ exactly: the model is running with every interface in deep
+contact at $\Lambda = 0.09$, a film of $\sigma/10.6$. (The intercepted array is post-clip, so
+equality with the floor *is* the binding signal.)
+
+Greenwood-Tripp there gives $p_\mathrm{asp} = 165$ MPa and
+$\partial p_\mathrm{asp}/\partial h = -5.4\times10^{14}$ Pa/m.
+
+**Correction (2026-10-01).** An earlier version of this section argued that the largest
+Jacobian eigenvalue, $\lvert\operatorname{Re}\lambda\rvert = 2.3\times10^{14}$, was "real contact
+stiffness, not a finite-difference artefact" because it has the same order as the
+Greenwood-Tripp slope. That argument does not hold, and the question is **open**. Measured at the
+checkpoint state:
+
+| quantity | value |
+|---|---|
+| $\max_i \lvert f_i\rvert$ | $3.50\times10^{24}$ |
+| $\max_{ij} \lvert J_{ij}\rvert$ | $1.30\times10^{26}$ |
+| $\lVert J\rVert_F$ | $1.51\times10^{26}$ |
+| $\max \lvert\lambda\rvert$ | $2.32\times10^{14}$ |
+| $\kappa(J)$ | $3.71\times10^{26}$ |
+
+1. The entries exceed the largest eigenvalue by twelve orders: $J$ is extremely non-normal, so its
+   eigenvalues say nothing about the size of its entries, and the match with
+   $\partial p_\mathrm{asp}/\partial h$ is a coincidence of orders, not evidence.
+2. The state itself is already divergent: the right-hand side returns $\mathbf f$ of order
+   $10^{24}$. "Deep contact at $\Lambda = 0.09$" understates it. The perturbation response there
+   looks linear only because the films are saturated: one film has 121/121 nodes and another
+   98/101 on the floor.
+
+For the same reason the eigenvalue signs are not evidence either. Of the 18 eigenvalues, 7 have
+$\operatorname{Re}\lambda > 0$, but they belong to the same non-normal matrix at the same
+divergent state. They are recorded, not relied on. The stall is still not attributed to the
+temporal scheme. The reason is now the divergent $\mathbf f$, not the spectrum: the state reaches
+films on the floor before the step size collapses, and no choice of integrator changes what
+$\mathbf f$ returns there. Whether the Jacobian at a *non*-divergent state just before the stall
+is genuinely stiff or a finite-difference artefact still has to be measured.
+
+**Update (2026-10-01, `docs/explicit_integrator_study_2026-10.md`).** The rig was re-run with
+Jacobian-free explicit schemes (fixed-step RK4 and Runge-Kutta-Chebyshev) on the same
+right-hand side. The results:
+
+- **From 90°**, RK4 tracks BDF to within 0.033 µm up to 103.25°.
+- **Every method stops where the suction piece's seat film closes**: 105.2-105.5° from a 90°
+  start, 181.7° from 180°, 271.6° from 270°. From 270° the seat film closes smoothly from 39 µm
+  to 0 in 1.6°.
+- **The BDF trajectory had already left the physical domain at about 106°.** The suction seat
+  separation is -16 µm at 108° and -5 mm by 200°, so the 201.87° "stall" is the end of 95° of
+  integration inside the seat.
+- **So the stall is a property of the equations, not the integrator.** The question left open
+  above is now answered for the state just before closure: at 92-100° the spectral radius is
+  $2.0$-$2.1\times10^{8}$ 1/s, and the $2.6\times10^{14}$ mode appears only after penetration.
+
+### 7.4 Order of work when this resumes
+
+1. **Why the equilibrium window is only 3.6 - 6 µm wide**, in particular why the tilt solution
+   disappears above 10 µm. Everything else waits on this.
+2. **The suction/discharge asymmetry.**
+3. Sensitivity of the window width to the two unsourced parameters ($0.45R_o$, $c_j$).
+4. Reconstruct the $\Lambda$ history over crank angle from
+   `results/validation/rig_revolution_samples.npz` -- was it closed from the start, or did it
+   close en route?
+5. Analytic Jacobian (`docs/discretization.md` §4.1 has the feasibility analysis). Only
+   meaningful after 1-3.
+
+### 7.5 Coordinate-frame inconsistency (a separate defect)
+
+The 18 states mix two conventions. The roller is stored as a **deviation** from a prescribed
+reference, $\mathbf{e}_c = \mathbf{r}_\mathrm{roller} - O_c(\theta)$ with
+$O_c = e(\cos\theta, \sin\theta)$ a function of crank angle alone and independent of the
+solution, so its values are microns. The pieces are stored as **absolute world coordinates**
+(~28 mm), although their nominal position
+$\mathbf{r}_\mathrm{pivot} + C_\mathrm{flat}\,\hat{\mathbf{n}}(\psi_\mathrm{ref}(\theta))$ is
+equally a solution-independent function of $\theta$ -- the initial condition already uses that
+expression. The consequence is in `docs/discretization.md` §1.3: rtol acting on 28 mm fixes the
+effective tolerance at 280 nm regardless of atol.
+
+Moving the pieces to deviation coordinates is an exact transformation, not an approximation. The
+reference should **not** include $C_\mathrm{flat}$, which is a fitted parameter; the blade-frame
+components of $O_p - \mathbf{r}_\mathrm{pivot}$ avoid folding a fit parameter into the coordinate
+system, and `piece_loads` already computes that projection. This is a precision defect, not the
+cause of the stall.

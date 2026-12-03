@@ -224,7 +224,42 @@ __marimo__/
 
 # Reference papers and page renders: copyrighted third-party PDFs, and images
 # regenerable from them. The digitised data (refs/*.csv, *.npy) IS tracked.
-/ja.pdf
-/viewcontent.cgi.pdf
+/docs/references/ja.pdf
+/docs/references/viewcontent.cgi.pdf
 /refs/*.pdf
 /refs/*.png
+
+# Local measurement caches dropped at the repo root by ad-hoc runs (now kept in results/cache/)
+/orbit_*.npz
+
+# Claude Code per-machine permissions (the skills under .claude/skills/ are shared)
+.claude/settings.local.json
+
+# --- GitHub upload exclusions (user, 2026-12-03) --------------------------------------
+# No rig photographs or video, no slide decks, no design/drawing data, no third-party papers.
+/Component_profile/
+/docs/ppts/
+*.pptx
+*.ppt
+*.potx
+/field_kit/bmp_input/
+/field_kit/results/
+*.bmp
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.heic
+*.mp4
+*.avi
+*.mov
+*.wmv
+*.mkv
+# CAD renders of the rig and a screenshot of the test-condition mail
+/docs/figures/Rotor_array_dynamics*.png
+/docs/figures/crank.png
+/docs/references/test_condition.png
+# published papers and a textbook figure (copyright); the project's own guide stays
+/docs/figures/PISO algorithm.png
+/docs/references/*.pdf
+!/docs/references/mochi-implementation-guide.pdf

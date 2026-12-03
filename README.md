@@ -77,8 +77,8 @@ position and positive angle advances clockwise. The vane is integral with the
 cylinder and drawn with its fixed 25 mm length; its unfilled outline may
 overlap the rotor silhouette below the circular cutout, which the real parts
 avoid through the axial stepped structure documented in `PHYSICS.md` section
-3.3. The rotor is drawn from `mochi.rotor_profile`, which builds the
-confirmed asymmetric mouth: the inlet side of the outside diameter is cut by
+3.3. The rotor is drawn from `mochi.common.geometry`, which builds the
+confirmed asymmetric chamber-side opening: the inlet side of the outside diameter is cut by
 a straight and both lips run tangent-continuously into the circular groove. The GUI shows prescribed geometry only and does not yet
 calculate pressure, contact force, or torque.
 The display marks the cylinder center `C`, the moving rotor center `R`, and
@@ -91,7 +91,7 @@ approximation documented in `PHYSICS.md` section 3.1: the rotor is treated
 as its full outside-diameter disc and the crescent between rotor and
 cylinder is split by the vane and the rotor-cylinder tangency. The status
 bar also shows the accepted absolute R410A chamber pressures
-(`mochi.chambers.chamber_pressures`, `PHYSICS.md` section 3.2): the suction
+(`mochi.common.chamber.chamber_pressures`, `PHYSICS.md` section 3.2): the suction
 chamber stays at the 0.82 MPa suction-port pressure while the compression
 chamber rises polytropically (effective R410A exponent n = 1.07) from
 0.82 MPa at seal-over until the discharge valve opens at about 3.40 MPa
@@ -104,12 +104,12 @@ reaching it exactly at 360 degrees. Keep the
 `Lock e` checkbox enabled: with any smaller eccentricity the rotor no longer
 seals on the cylinder and no chamber split is defined.
 
-`mochi.chamber_volume` measures the same chambers on the real boundary
+`mochi.common.geometry` measures the same chambers on the real boundary
 instead — the rotor contour, both swing-bush pieces, the stepped vane's
 axial bands, and the R2.1 vane-root blends — which the circular-rotor
 approximation cannot do. It supplies the 0.165 cm3 clearance volume that the
-recompression phase of `mochi.chambers.port_timed_pressures` starts from,
-which is rotor mouth cavity gas. Each crank angle costs an area integration,
+recompression phase of `mochi.common.chamber.port_timed_pressures` starts from,
+which is rotor chamber-side cavity gas. Each crank angle costs an area integration,
 so these volumes are not drawn per frame.
 
 The `Stop at crank angle (deg)` input with its `Stop at the crank angle above`
@@ -118,7 +118,7 @@ stops the first time the clockwise motion reaches that angle; pressing `Start`
 again completes one more full revolution back to the same angle. This is a
 display control only and does not change the physical speed.
 
-## Bush clearance / rotor-mouth animation
+## Bush clearance / rotor chamber-side opening animation
 
 A separate viewer animates the **coupled 9-DOF rotor+bush orbit** over one revolution:
 
@@ -129,11 +129,11 @@ python -m mochi bush-gui --cache orbit.npz   # cache/reuse the orbit so relaunch
 ```
 
 It shows two panels per crank angle: a zoomed-out, true-scale **main** view of the real
-rotor contour at the mouth (`mochi.rotor_profile.rotor_contour`, whose groove is part of the
+rotor contour at the chamber-side opening (`mochi.common.geometry.rotor_contour`, whose groove is part of the
 rotor shape), the fixed vane, and the two swing-bush pieces moving; and a **x60 exaggerated
 inset** — the `assembly/bush_clearance` view — with the curved (rotor-groove) and flat (vane)
-films and the centre offsets `O_g`, `O_p(IN/OUT)`. The Tk window has a crank-angle slider,
-play/pause and a *Save GIF* button. This is `mochi.bush_gui`, independent of the
+films and the centre offsets `O_h`, `O_p(IN/OUT)`. The Tk window has a crank-angle slider,
+play/pause and a *Save GIF* button. This is `mochi.film9.animation`, independent of the
 prescribed-motion GUI above. Needs the plotting extra (`pip install -e ".[viz]"`).
 
 ## Collaboration model
@@ -156,7 +156,7 @@ handling, and the exact selection workflow.
 
 - [PHYSICS.md](PHYSICS.md): governing equations, coordinates, units,
   assumptions, numerical method, and validation contract.
-- [ARCHITECTURE.md](ARCHITECTURE.md): module boundaries and data flow.
+- [ARCHITECTURE.md](ARCHITECTURE.md): package layout, module by module, and data flow.
 - [CONTRIBUTING.md](CONTRIBUTING.md): the two-person Git and review workflow.
 - [PLAN.md](PLAN.md): staged development plan and unresolved decisions.
 - [CHANGES.md](CHANGES.md): user-visible changes and why they were made.
@@ -169,24 +169,33 @@ corresponding guide in the same pull request.
 ## Project layout
 
 ```text
-src/mochi/             installable Python package
-  cli.py               command-line entry point
-  kinematics.py        prescribed rotary mechanism geometry and motion
-  rotor_profile.py     rotor contour: OD flat and asymmetric mouth lips
-  ports.py             port angular windows and characteristic angles
-  chambers.py          crank-angle chamber cross-sections (circular rotor)
-                       and the port-timed pressure phases
-  chamber_volume.py    chamber volumes from the true rotor contour, swing
-                       bush, and stepped vane
-  gui.py               Tkinter test GUI and animation
-  __main__.py          `python -m mochi` entry point
-scripts/
+src/mochi/             installable Python package, one file per component
+  common/              shared by both bush models
+    geometry.py        kinematics, rotor contour, ports, chamber volume
+    chamber.py         port-timed chamber pressure and gas force
+    films.py           bush films and the 1-D Reynolds solver
+    journal.py         crank-pin journal film and rotor-only dynamics
+    contact.py         Greenwood-Tripp contact and the rotor-cylinder seal
+    rigid_body.py      mass data, reference kinematics, piece contour
+    verification.py    reference solutions for the film solvers
+  film9/               유막 9 자유도 model
+    dynamics.py        coupled 9-DOF rotor + swing-bush orbit
+    reference.py       reference machine (J08/T02) model and harness
+    io.py              measurement runs, caches, Tecplot export
+    animation.py       orbit viewers
+  gt7/                 G-T contact model (G-T 6/7/9 자유도)
+    bush_contact6.py   film-less bush on point contacts
+  gui.py, cli.py       prescribed-motion viewer; command line
+scripts/               figure, export and deck generators
   generate_results.py  regenerate the git-ignored results/ figures
 tests/                 fast unit and regression tests
+archive/legacy_models/ parallel models kept out of the coupled build
+docs/                  reports; decks/, templates/, references/, figures/
+refs/                  digitised reference data
 .github/workflows/     checks run for branches and pull requests
 AGENTS.md               instructions for automated coding agents
 PHYSICS.md              model and numerical-method contract
-ARCHITECTURE.md         intended package boundaries
+ARCHITECTURE.md         package layout, module by module
 CONTRIBUTING.md         collaboration and Git workflow
 PLAN.md                 development stages and open decisions
 CHANGES.md              append-only change history

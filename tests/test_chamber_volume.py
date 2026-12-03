@@ -10,16 +10,17 @@ import math
 
 import pytest
 
-from mochi.chamber_volume import (
+from mochi.common.chamber import chamber_volumes
+from mochi.common.geometry import (
+    MM,
     AxialBands,
+    RotaryGeometry,
     SwingBush,
+    characteristic_angles,
     clearance_volume_m3,
     mouth_cavity_area_m2,
     true_chamber_volumes,
 )
-from mochi.chambers import chamber_volumes
-from mochi.kinematics import MM, RotaryGeometry
-from mochi.ports import characteristic_angles
 
 COARSE_STEP_M = 1.0e-4
 
@@ -32,8 +33,12 @@ def test_swing_bush_arc_matches_the_supplied_angular_extent() -> None:
     assert 2.0 * math.degrees(bush.half_arc_rad()) == pytest.approx(106.1, rel=1.0e-3)
 
 
-def test_swing_bush_films_are_ten_microns_on_both_faces() -> None:
-    """The 0.020 mm shift equalizes the vane film and the groove film."""
+def test_swing_bush_reference_films_follow_the_drawing() -> None:
+    """At the 0.020 mm reference shift: vane film 13 um, groove film 8.5 um (measured vane 7.998 mm, 2026-10-04).
+
+    The 2026-07-20 dimensions made both 10 um; the 2026-10-01 drawing (R_p 7.972, d_f 3.992,
+    R_g 8.0005 mm) does not, and the shift only sets the reference position.
+    """
 
     geometry = RotaryGeometry.default()
     bush = SwingBush()
@@ -41,8 +46,8 @@ def test_swing_bush_films_are_ten_microns_on_both_faces() -> None:
     vane_film_m = bush.flat_offset_m + bush.piece_shift_m - 0.5 * geometry.vane_width_m
     groove_film_m = geometry.cutout_radius_m - bush.piece_outer_radius_m - bush.piece_shift_m
 
-    assert vane_film_m == pytest.approx(0.010 * MM, rel=1.0e-6)
-    assert groove_film_m == pytest.approx(0.010 * MM, rel=1.0e-6)
+    assert vane_film_m == pytest.approx(0.013 * MM, rel=1.0e-6)
+    assert groove_film_m == pytest.approx(0.0085 * MM, rel=1.0e-6)
 
 
 def test_axial_bands_leave_the_supplied_open_gap() -> None:
@@ -77,10 +82,10 @@ def test_clearance_volume_is_large_enough_to_bound_the_recompression() -> None:
 
 
 def test_the_clearance_volume_is_mouth_cavity_gas() -> None:
-    """The dead volume is the rotor mouth, not a separate discharge recess.
+    """The dead volume is the rotor chamber-side opening, not a separate discharge recess.
 
     At the discharge-close angle the trapped discharge gas fits inside the
-    rotor mouth cavity, and both are far below the swept scale.
+    rotor chamber-side cavity, and both are far below the swept scale.
     """
 
     geometry = RotaryGeometry.default()
@@ -116,7 +121,7 @@ def test_the_circular_rotor_approximation_understates_the_trapped_volume() -> No
 def test_true_volume_exceeds_the_circular_approximation(
     angle_deg: float, expected_ratio: float
 ) -> None:
-    """The mouth cavity is gas space the outside-diameter disc discards.
+    """The chamber-side cavity is gas space the outside-diameter disc discards.
 
     Angles stay outside the seal-over window, where the approximation
     refuses to split the chambers at all.
@@ -158,7 +163,7 @@ def test_the_compression_chamber_shrinks_monotonically() -> None:
 
 
 def test_the_trapped_volume_never_reaches_zero() -> None:
-    """The mouth cavity is the floor, so no artificial clearance is needed."""
+    """The chamber-side cavity is the floor, so no artificial clearance is needed."""
 
     geometry = RotaryGeometry.default()
 

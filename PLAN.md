@@ -19,7 +19,7 @@ completed items so the development path remains reviewable.
 - [x] Define 9 mm as the rotor-center-to-vane-tip distance at the top position.
 - [x] Confirm the vane-tip relation and clearances against CAD: fixed stepped
   vane integral with the cylinder, tip 25 mm from the bore; ledges run in the
-  rotor recess channel (PHYSICS.md section 3.3).
+  rotor crank-side channel (PHYSICS.md section 3.3).
 - [x] Choose the bodies, degrees of freedom, and constraints: one prescribed
   crank degree of freedom; cylinder+vane ground, crankshaft, rotor, and swing
   bush with six joint constraints (PHYSICS.md section 4).
@@ -35,16 +35,16 @@ completed items so the development path remains reviewable.
   joins the flat through R0.5 tangent fillets, giving an 11.94 mm flat
   contact length and a 14.76 mm arc.
 - [x] Add the inlet-side rotor OD flat (34.8° on the OD to 13.4° at radius
-  33.657), correct the lip radii to R1.5 / R1.0, and re-solve both mouth
+  33.657), correct the lip radii to R1.5 / R1.0, and re-solve both chamber-side opening
   lips: inlet R1.5 x 102.2° + 0.399 straight + R1.0 x 52.62° (groove
   47.74°), outlet unchanged in form with R1.5 x 92.6° + 0.744 straight +
   R1.0 x 52.43° (groove 47.97°); no bore interference on either side.
-- [ ] Decide the swing-bush pressure boundary conditions (recess spaces
+- [ ] Decide the swing-bush pressure boundary conditions (crank-side spaces
   fixed at 4.0 MPa absolute meanwhile).
-- [x] Update the GUI rotor contour to the confirmed asymmetric mouth: the
+- [x] Update the GUI rotor contour to the confirmed asymmetric chamber-side opening: the
   new `rotor_profile` module builds the inlet OD flat and both
   tangent-continuous lips, and the GUI strokes only the real material edges
-  so the mouth stays open to the chamber.
+  so the chamber-side opening stays open to the chamber.
 - [ ] Build a parameter table with symbols, SI units, sources, and ranges.
 - [ ] Inventory all forces and identify which are prescribed or solved.
 - [ ] Select at least one independently verifiable reference case.
@@ -98,7 +98,7 @@ traceable result without compressor-specific hidden assumptions.
   gamma 7.2, delta 13.2 degrees, with a swept discharge-port open area.
 - [x] Measure the chamber volumes on the true rotor contour with the swing
   bush and the stepped vane, giving a 0.193 cm3 clearance volume that is
-  99 % rotor mouth cavity; the circular-rotor approximation understated it
+  99 % rotor chamber-side cavity; the circular-rotor approximation understated it
   by 140x and could not carry a recompression phase at all.
 - [x] Add the re-expansion and recompression phases the clearance volume
   makes possible, closing the cycle on a derived residual pressure.

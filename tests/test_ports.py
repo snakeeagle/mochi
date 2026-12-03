@@ -5,10 +5,10 @@ import math
 
 import pytest
 
-from mochi.kinematics import RotaryGeometry
-from mochi.ports import (
+from mochi.common.geometry import (
     FULL_TURN_RAD,
     PortWindow,
+    RotaryGeometry,
     characteristic_angles,
     contains,
     discharge_port_radius_m,

@@ -1,4 +1,4 @@
-"""Tests for the internal physical-plausibility checks (:mod:`mochi.physical_checks`).
+"""Tests for the internal physical-plausibility checks (:mod:`mochi.common.films`).
 
 The first test is the point of the module: it reconstructs the 2026-08 cavitation bug and
 asserts the check catches it. The rest guard against the checks firing on valid states.
@@ -7,14 +7,14 @@ asserts the check catches it. The rest guard against the checks firing on valid 
 import numpy as np
 import pytest
 
-from mochi.physical_checks import (
+from mochi.common.films import (
     PhysicalityError,
     check_eccentricity_ratio,
     check_energy_sign,
     check_film_positive,
     check_pressure_field,
+    flat_slider_film,
 )
-from mochi.slider_film import flat_slider_film
 
 BORE_PA = 4.0e6
 CHAMBER_PA = 0.82e6

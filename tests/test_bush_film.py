@@ -4,7 +4,13 @@ import math
 
 import pytest
 
-from mochi.bush_film import (
+from mochi.common.chamber import (
+    DISCHARGE_PORT_PRESSURE_PA,
+    RECESS_PRESSURE_PA,
+    SUCTION_PORT_PRESSURE_PA,
+    build_cycle_trace,
+)
+from mochi.common.films import (
     AXIAL_CLEARANCE_M,
     LUBRICANT_VISCOSITY_PA_S,
     curved_slide_velocity,
@@ -15,9 +21,7 @@ from mochi.bush_film import (
     friction_power_cycle_w,
     full_flat_contact_length_m,
 )
-from mochi.chamber_volume import SwingBush
-from mochi.chambers import DISCHARGE_PORT_PRESSURE_PA, SUCTION_PORT_PRESSURE_PA, build_cycle_trace
-from mochi.kinematics import MM, RotaryGeometry
+from mochi.common.geometry import MM, RotaryGeometry, SwingBush
 
 TRACE_SAMPLES = 72
 TRACE_STEP_M = 2.0e-4
@@ -48,11 +52,14 @@ def test_flat_contact_shortens_near_bdc_from_the_vane_tip_round() -> None:
     assert bdc <= flat_contact_length_m(geometry, math.radians(165.0))
 
 
-def test_both_films_are_ten_microns() -> None:
+def test_reference_films_follow_the_drawing_dimensions() -> None:
+    """At the 20 um reference offset: flat 3.992 + 0.020 - 3.999 = 13 um, curved
+    8.0005 - 7.972 - 0.020 = 8.5 um (drawing dimensions, 2026-10-01; were 10/10 um)."""
+
     flat_film, curved_film = film_thicknesses_m(RotaryGeometry.default(), SwingBush())
 
-    assert flat_film == pytest.approx(0.010 * MM, rel=1.0e-6)
-    assert curved_film == pytest.approx(0.010 * MM, rel=1.0e-6)
+    assert flat_film == pytest.approx(0.013 * MM, rel=1.0e-6)
+    assert curved_film == pytest.approx(0.0085 * MM, rel=1.0e-6)
 
 
 def test_sliding_velocities_match_the_supplied_peak_demands() -> None:
@@ -77,12 +84,13 @@ def test_shear_stress_is_mu_u_over_h() -> None:
     theta = math.radians(90.0)
     velocity = flat_slide_velocity(geometry, theta)
 
+    flat_film, _ = film_thicknesses_m(geometry, SwingBush())
     face = film_state(
         geometry, theta, in_chamber_pressure_pa=1.0e6, out_chamber_pressure_pa=1.0e6
     ).in_piece.flat
 
     assert face.shear_stress_pa == pytest.approx(
-        LUBRICANT_VISCOSITY_PA_S * velocity / (0.010 * MM), rel=1.0e-9
+        LUBRICANT_VISCOSITY_PA_S * velocity / flat_film, rel=1.0e-9
     )
     assert face.friction_power_w >= 0.0
 
@@ -120,8 +128,9 @@ def test_leakage_reduces_to_pure_couette_when_the_ends_are_equal() -> None:
         recess_pressure_pa=1.0e6,
     ).in_piece.flat
 
+    flat_film, _ = film_thicknesses_m(geometry, SwingBush())
     assert face.leakage_m3_s == pytest.approx(
-        face.slide_velocity_m_s * (0.010 * MM) / 2.0 * height, rel=1.0e-6
+        face.slide_velocity_m_s * flat_film / 2.0 * height, rel=1.0e-6
     )
 
 
@@ -135,7 +144,9 @@ def test_default_boundary_conditions_use_the_chamber_pressures(trace) -> None:
     assert state.out_piece.flat.inlet_pressure_pa == pytest.approx(
         DISCHARGE_PORT_PRESSURE_PA, rel=1.0e-3
     )  # at 270 deg the compression chamber is delivering at the discharge pressure
-    assert state.in_piece.curved.outlet_pressure_pa == pytest.approx(4.0e6)
+    # The curved film's crank-side-channel end is at the operating condition's crank-side pressure
+    # (R22 rig since 2026-10-20; the R410A rig's 4.0 MPa used to be written in here).
+    assert state.in_piece.curved.outlet_pressure_pa == pytest.approx(RECESS_PRESSURE_PA)
 
 
 def test_cycle_mean_friction_power_is_positive_and_small(trace) -> None:

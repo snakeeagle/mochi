@@ -1,0 +1,33 @@
+# 부품 → 재질, CAD 질량·관성, 질량중심. 운동방정식의 질량·관성은 CAD 값을 재질 밀도 / CAD 기본 밀도
+# 비로 다시 계산한 값이다 (균일 밀도, 질량중심은 움직이지 않음). check_* 는 로더가 계산값과 대조한다.
+
+[roller]
+material = "SKD11"
+cad_density = "CAD_DEFAULT"
+cad_mass_kg = 0.275
+cad_polar_inertia_kg_m2 = 2.11e-4      # 보어 중심 O_b 기준
+cm_offset_n_m = -0.074e-3              # 롤러 좌표: n = O_b → 홈 방향
+cm_offset_tau_m = 0.0                  # tau = n 의 반시계 법선
+check_mass_kg = 0.2697
+check_polar_inertia_kg_m2 = 2.070e-4
+source = "CAD (사용자 2026-11-26). |r_G/B| = 0.074 mm. 질량중심 방향 −n 은 가정: CAD 에 방향 기록이 없어 단순 단면 적분(−2.14 mm, +0.03 mm)의 방향을 씀"
+
+[bush_piece]
+material = "SKH51"
+cad_density = "CAD_DEFAULT"
+cad_mass_kg = 6.341e-3                 # 조각 하나
+check_mass_kg = 6.567e-3
+source = "CAD (사용자 2026-11-26)"
+
+[crank]
+material = "미정"
+cm_radius_m = 0.925e-3                 # 회전축에서 편심부 질량중심까지. 기록용, 어떤 모델도 쓰지 않음 (크랭크는 처방 운동)
+source = "CAD (사용자 2026-11-26). 핀 단면 중심은 e = 4.5 mm"
+
+[cylinder]
+material = "STS440C"
+source = "사용자 2026-11-26"
+
+[vane]
+material = "STS440C"
+source = "사용자 2026-11-26"

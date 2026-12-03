@@ -1,0 +1,27 @@
+{
+ "scale_um_per_px": 17.7,
+ "registration": "vane",
+ "window_radius_mm": 11.0,
+ "window_centre_px": null,
+ "rotate_deg": 0,
+ "flip_left_right": false,
+ "flip_up_down": false,
+ "crank_mode": "nominal",
+ "tracker": "edges",
+ "patch_px": 64,
+ "patches_per_body": 6,
+ "first_frame": 0,
+ "max_frames": null,
+ "every": 1,
+ "phase_bin_deg": 5.0,
+ "model_rpm": 3600,
+ "frame_rate_fps": 2500,
+ "edge_inset_mm": {
+  "vane": 0.1,
+  "groove": 0.1,
+  "suction_bush": 0.1,
+  "discharge_bush": 0.1
+ },
+ "compare_model": true,
+ "shape_file": "shapes/r22_image_mean.json"
+}

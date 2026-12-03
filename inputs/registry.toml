@@ -1,0 +1,9 @@
+# 입력 레지스트리. 규약과 절차는 README.md. 값을 고치면 version 을 올리고 CHANGELOG.md 에 쓴 뒤
+#   python tools/check_inputs.py --lock
+version = "2026.12.03-2"
+date = "2026-12-03"
+# 기본 운전 케이스: mochi.common.chamber 의 SUCTION/DISCHARGE/RECESS_PRESSURE_PA,
+# DEFAULT_POLYTROPIC_EXPONENT 와 RotaryGeometry.default() 의 회전 주파수가 이 케이스에서 온다.
+# 바꿀 때는 이 줄만 고친다 (src 소스를 고쳐 쓰지 않는다).
+default_case = "chamber_default"
+files = ["materials.toml", "parts.toml", "geometry.toml", "lubricant.toml", "contact.toml", "numerics.toml"]

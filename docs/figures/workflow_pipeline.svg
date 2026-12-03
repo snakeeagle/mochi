@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg style="background:#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330">
+        
+  <style>
+    text { font-family: "Times New Roman", Times, "Batang", serif; fill: #1b2530; }
+    .mono { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; }
+    .lbl { font-size: 11px; fill: #5c6975; }
+    .ttl { font-size: 13px; font-weight: 600; }
+    .sub { font-size: 11px; }
+    .k { fill: #e3e8ed; stroke: #4a5b6c; }
+    .g { fill: #f6ecd6; stroke: #a8741a; }
+    .f { fill: #dde9f5; stroke: #2166ac; }
+    .c { fill: #f5e0dc; stroke: #b03a2e; }
+    .o { fill: #dcefe4; stroke: #3d7a5a; }
+    .n { fill: #ffffff; stroke: #c6ced6; }
+    .box { stroke-width: 1.4; rx: 4; }
+    .grp { fill: none; stroke: #c6ced6; stroke-dasharray: 5 4; stroke-width: 1.2; rx: 6; }
+    .arrow { stroke: #1b2530; stroke-width: 1.4; fill: none; }
+    .arrow.back { stroke: #b03a2e; stroke-dasharray: 4 3; }
+    .tc { fill: #b03a2e; }
+  </style>
+  <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#1b2530"/>
+          </marker>
+        </defs>
+        <text x="10" y="22" class="lbl">전처리 — 한 번 (각도 격자에 저장)</text>
+        <rect x="10" y="30" width="600" height="150" class="grp"/>
+        <rect x="24" y="52" width="170" height="110" class="box k"/>
+        <text x="109" y="76" text-anchor="middle" class="ttl">① 처방 운동학</text>
+        <text x="109" y="96" text-anchor="middle" class="sub mono">kinematics.prescribed_state</text>
+        <text x="109" y="116" text-anchor="middle" class="sub">θ → <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">j</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">O</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">g,</tspan><tspan font-style="normal">ref</tspan></tspan><tspan dy="-3.2">​</tspan>, φ<tspan dy="3.2" font-size="8.5"><tspan font-style="normal">ref</tspan></tspan><tspan dy="-3.2">​</tspan>, 베인</text>
+        <text x="109" y="134" text-anchor="middle" class="sub">홈 중심은 베인 중선 위</text>
+        <text x="109" y="152" text-anchor="middle" class="sub">롤러 실제 윤곽 (rotor_profile)</text>
+        <path d="M194 107 L226 107" class="arrow" marker-end="url(#ah)"/>
+        <rect x="228" y="52" width="170" height="110" class="box k"/>
+        <text x="313" y="76" text-anchor="middle" class="ttl">② 챔버 체적</text>
+        <text x="313" y="96" text-anchor="middle" class="sub mono">chambers.build_cycle_trace</text>
+        <text x="313" y="116" text-anchor="middle" class="sub">실제 윤곽·부시·단차 베인으로</text>
+        <text x="313" y="134" text-anchor="middle" class="sub">면적 적분, 121 각도</text>
+        <text x="313" y="152" text-anchor="middle" class="sub"><tspan font-style="italic">V</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">s</tspan></tspan><tspan dy="-3.2">​</tspan>(θ), <tspan font-style="italic">V</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">c</tspan></tspan><tspan dy="-3.2">​</tspan>(θ)</text>
+        <path d="M398 107 L430 107" class="arrow" marker-end="url(#ah)"/>
+        <rect x="432" y="52" width="164" height="110" class="box g"/>
+        <text x="514" y="76" text-anchor="middle" class="ttl">③ 챔버 압력 → 가스 하중</text>
+        <text x="514" y="96" text-anchor="middle" class="sub mono">port_timed_pressures</text>
+        <text x="514" y="114" text-anchor="middle" class="sub">5상: 재팽창·흡입·압축(n=1.07)·</text>
+        <text x="514" y="130" text-anchor="middle" class="sub">토출 3.24 MPa·재압축</text>
+        <text x="514" y="152" text-anchor="middle" class="sub mono">true_gas_load → <tspan font-style="italic">F</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas</tspan></tspan><tspan dy="-3.2">​</tspan>, <tspan font-style="italic">M</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">gas</tspan></tspan><tspan dy="-3.2">​</tspan></text>
+
+        <path d="M514 162 L514 200" class="arrow" marker-end="url(#ah)"/>
+        <text x="524" y="186" class="lbl">180점 격자, 보간</text>
+
+        <text x="10" y="222" class="lbl">동역학 — 매 BDF 스텝마다 반복</text>
+        <rect x="10" y="230" width="600" height="90" class="grp"/>
+        <rect x="24" y="244" width="270" height="62" class="box o"/>
+        <text x="159" y="266" text-anchor="middle" class="ttl">④ 9-DOF 연성 궤도 적분</text>
+        <text x="159" y="284" text-anchor="middle" class="sub mono">integrate_rotor_bush_orbit · BDF</text>
+        <text x="159" y="300" text-anchor="middle" class="sub">18 상태, 4 회전, 마지막 회전만 보관</text>
+        <path d="M294 275 L326 275" class="arrow" marker-end="url(#ah)"/>
+        <rect x="328" y="244" width="268" height="62" class="box f"/>
+        <text x="462" y="266" text-anchor="middle" class="ttl">RHS 한 번 = 그림 2</text>
+        <text x="462" y="284" text-anchor="middle" class="sub">저널 유막 · 부시 유막 2×2 · G-T 접촉</text>
+        <text x="462" y="300" text-anchor="middle" class="sub">· 시일 접촉 → 가속도 9개</text>
+        <path d="M462 244 C 462 222, 280 222, 280 242" class="arrow" marker-end="url(#ah)"/>
+        <text x="371" y="220" text-anchor="middle" class="lbl">가속도(다음 시각의 시험 상태) → 뉴턴 보정 → 채택</text>
+
+        <path d="M610 275 L646 275" class="arrow" marker-end="url(#ah)"/>
+        <text x="620" y="220" class="lbl">후처리 — 마지막 회전 180 샘플</text>
+        <rect x="648" y="230" width="340" height="90" class="box o"/>
+        <text x="818" y="252" text-anchor="middle" class="ttl">⑤ 재평가·집계·내보내기</text>
+        <text x="818" y="270" text-anchor="middle" class="sub">각 샘플에서 유막을 다시 풀어 최소 두께·진짜 분리·</text>
+        <text x="818" y="286" text-anchor="middle" class="sub">채널별 마찰 손실 (Couette/Poiseuille/경계)·힘 채널</text>
+        <text x="818" y="306" text-anchor="middle" class="sub mono">.npz 캐시 · Tecplot .dat · results/ · GUI</text>
+
+        <rect x="648" y="52" width="340" height="110" class="box n"/>
+        <text x="818" y="76" text-anchor="middle" class="ttl">고정 입력</text>
+        <text x="818" y="96" text-anchor="middle" class="sub">기하 RotaryGeometry.default() · SwingBush</text>
+        <text x="818" y="114" text-anchor="middle" class="sub">흡입 0.82 / 토출 3.24 / 리세스 4.0 MPa · 30 Hz</text>
+        <text x="818" y="132" text-anchor="middle" class="sub">질량·관성 (mass_properties) · 거칠기 σ (asperity)</text>
+        <text x="818" y="150" text-anchor="middle" class="sub mono">PRODUCTION: <tspan font-style="italic">n</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="normal">beta</tspan></tspan><tspan dy="-3.2">​</tspan> 121, <tspan font-style="italic">n</tspan><tspan dy="3.2" font-size="8.5"><tspan font-style="italic">s</tspan></tspan><tspan dy="-3.2">​</tspan> 81, seal on</text>
+        <text x="818" y="182" text-anchor="middle" class="lbl">①–④ 모두의 입력 (적분 중 불변)</text>
+      </svg>

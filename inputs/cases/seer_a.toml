@@ -1,0 +1,9 @@
+label = "SEER A"
+status = "active"
+suction_kgf_cm2_g = 5.73          # 6.763 kgf/cm²A = 0.6632 MPa
+discharge_kgf_cm2_g = 16.06       # 17.093 kgf/cm²A = 1.6763 MPa
+recess_kgf_cm2_g = 16.0           # 17.033 kgf/cm²A = 1.6704 MPa (게이지값, 사용자 2026-10-23)
+polytropic_exponent = 1.10        # R22, 10 K 과열
+speeds_rpm = [1800, 3000, 3600, 4800]   # 안정된 영상이 있는 회전수
+source = "사용자 2026-11-03; scripts/run_clearance_study.py CONDITIONS 에서 옮김 (2026-12-03)"
+note = "압력비 2.53. 크랭크 쪽이 토출보다 0.06 kgf/cm² 낮음"

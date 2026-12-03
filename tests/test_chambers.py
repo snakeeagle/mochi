@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import pytest
 
-from mochi.chambers import (
+from mochi.common.chamber import (
     DEFAULT_POLYTROPIC_EXPONENT,
     DISCHARGE_PORT_PRESSURE_PA,
     DISCHARGE_VALVE_RISE_FRACTION,
@@ -21,7 +21,7 @@ from mochi.chambers import (
     port_timed_pressures,
     seal_over_half_angle_rad,
 )
-from mochi.kinematics import MM, RotaryGeometry, prescribed_state
+from mochi.common.geometry import MM, RotaryGeometry, prescribed_state
 
 FULL_TURN = 2.0 * math.pi
 VALVE_OPENING_PA = DISCHARGE_PORT_PRESSURE_PA * (1.0 + DISCHARGE_VALVE_RISE_FRACTION)
@@ -183,11 +183,13 @@ def test_nonphysical_height_is_rejected(height_m: float) -> None:
 
 
 def test_supplied_case_pressures_are_absolute_and_ordered() -> None:
-    assert SUCTION_PORT_PRESSURE_PA == pytest.approx(0.82e6)
-    assert DISCHARGE_PORT_PRESSURE_PA == pytest.approx(3.24e6)
-    assert DEFAULT_POLYTROPIC_EXPONENT == pytest.approx(1.07)
+    # R22 rig: 6.3 / 15.2 kgf/cm^2A.
+    assert SUCTION_PORT_PRESSURE_PA == pytest.approx(0.617819e6)
+    assert DISCHARGE_PORT_PRESSURE_PA == pytest.approx(1.490611e6)
+    assert DEFAULT_POLYTROPIC_EXPONENT == pytest.approx(1.10)
     assert DISCHARGE_VALVE_RISE_FRACTION == pytest.approx(0.05)
-    assert RECESS_PRESSURE_PA == pytest.approx(4.0e6)
+    # R22 rig: 16 kgf/cm^2A (absolute).
+    assert RECESS_PRESSURE_PA == pytest.approx(1.569064e6)
     assert DISCHARGE_PORT_PRESSURE_PA > SUCTION_PORT_PRESSURE_PA
 
 
@@ -255,14 +257,21 @@ def test_delivery_pressure_declines_linearly_to_the_port_pressure() -> None:
 def test_delivery_pressure_is_continuous_at_the_valve_opening() -> None:
     geometry = RotaryGeometry.default()
 
-    flip_angle = None
-    angle = 3.7
-    while angle < 4.1:
-        if chamber_pressures(geometry, angle).discharge_valve_open:
-            flip_angle = angle
-            break
-        angle += 1.0e-3
-    assert flip_angle is not None
+    # Find the opening by bisection over the whole compression stroke instead of a fixed
+    # window. The old 3.7-4.1 rad window was set around the R410A opening (220.6 deg); at the
+    # R22 port pressures the valve opens at 186.9 deg (SEER A 190.3, PC2 213.0), so the scan
+    # started inside the open phase and compared the decaying delivery ramp instead.
+    low = seal_over_half_angle_rad(geometry) + 1.0e-6
+    high = FULL_TURN_RAD - seal_over_half_angle_rad(geometry) - 1.0e-4
+    assert not chamber_pressures(geometry, low).discharge_valve_open
+    assert chamber_pressures(geometry, high).discharge_valve_open
+    for _ in range(60):
+        middle = 0.5 * (low + high)
+        if chamber_pressures(geometry, middle).discharge_valve_open:
+            high = middle
+        else:
+            low = middle
+    flip_angle = high
     before = chamber_pressures(geometry, flip_angle - 1.0e-3)
     after = chamber_pressures(geometry, flip_angle)
     assert before.discharge_pressure_pa == pytest.approx(VALVE_OPENING_PA, rel=2.0e-3)
@@ -478,6 +487,11 @@ def test_moving_the_compression_start_barely_moves_the_valve_angle() -> None:
 
     So the reading of beta, which is not settled, cannot change the
     compression stroke appreciably.
+
+    The bound is set on the R22 port pressures (2026-12-03). A lower pressure ratio opens
+    the valve earlier in the stroke, where the shift is larger: 0.503 deg at the default
+    6.3 / 15.2 kgf/cm^2A, 0.486 SEER A, 0.383 Pressure condition 2 (R410A 0.82 / 3.24 MPa
+    gave 0.352, under the old 0.5 deg bound).
     """
 
     geometry = RotaryGeometry.default()
@@ -497,7 +511,7 @@ def test_moving_the_compression_start_barely_moves_the_valve_angle() -> None:
             )
         )
 
-    assert abs(valve_angle_deg(sealed_early) - valve_angle_deg(sealed_late)) < 0.5
+    assert abs(valve_angle_deg(sealed_early) - valve_angle_deg(sealed_late)) < 0.6
 
 
 @pytest.mark.parametrize("samples", [0, 7])

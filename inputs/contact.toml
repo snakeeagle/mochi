@@ -1,0 +1,50 @@
+# 접촉: G–T(Greenwood–Tripp) 돌기 통계, 접촉 짝(재질 조합과 E′ 정의), 마찰계수, 시일, G-T 7 모델 가정.
+
+[asperity]
+roughness_m = 0.53e-6             # 합성 RMS σ: 양면 Ra 0.3 µm 설계 기준 → Rq 0.375 µm 각각, √2 배
+summit_radius_m = 10.0e-6         # β (문헌 연삭강 값; 표면 측정으로 바꿀 것)
+summit_density_per_m2 = 1.0e10    # η (ηβσ ≈ 0.05)
+pressure_cap_pa = 5.0e9           # 돌기 압력 상한 (소성 흐름, 강 경도 수준). G-T 7 절점 상한도 같은 값
+source = "Ra 0.3 µm 설계 기준; β, η 는 문헌 값 (PHYSICS.md 4.15)"
+
+[pairs.bush_curved]               # 부시 곡면 ↔ 롤러 홈
+a = "SKH51"
+b = "SKD11"
+definition = "gt"                 # 1/E′ = Σ(1−ν²)/E
+check_e_prime_pa = 114.2e9
+source = "재질 확인 사용자 2026-11-26"
+
+[pairs.bush_flat]                 # 부시 평면 ↔ 베인
+a = "SKH51"
+b = "STS440C"
+definition = "gt"
+check_e_prime_pa = 110.7e9
+source = "재질 확인 사용자 2026-11-26"
+
+[pairs.seal]                      # 롤러 ↔ 실린더 (시일 선접촉)
+a = "SKD11"
+b = "STS440C"
+definition = "hertz"              # E′ = 2 / Σ(1−ν²)/E
+check_e_prime_pa = 223.7e9
+source = "재질 확인 사용자 2026-11-26"
+
+[friction]
+bush_boundary = 0.10              # μ_b: 부시 두 면의 경계 마찰 (유막 9 자유도의 FLAT_BOUNDARY_COEFF, G-T 7 의 mu_b)
+journal_equivalent = 0.01         # μ_j: G-T 7 의 등가 저널 마찰계수
+seal = 0.10                       # μ_s: 롤러–실린더 경계 마찰 (보수적 순수 경계값; 문헌 혼합윤활 0.04–0.08)
+source = "강–강 경계 윤활 일반값; PHYSICS.md 4.15"
+
+[seal]                            # Palmgren 선접촉 근접량 δ[mm] = coeff · Q[N]^0.9 / L[mm]^0.8
+palmgren_base_coeff = 3.84e-5     # 베어링강 실험식 계수
+palmgren_base_youngs_modulus_pa = 210.0e9   # 그 실험식의 기준 강–강 E′ = E/(1−ν²) 를 만드는 값
+palmgren_base_poisson = 0.30
+check_seal_palmgren_coeff = 3.96e-5         # R22 시일 계수 = 기준 계수 × 기준 E′ / 시일 E′
+source = "Palmgren 실험식; R22 계수는 E′ 비로 환산 (2026-11-26)"
+
+[gt7]                             # G-T 7 자유도 모델 (mochi.gt7.bush_contact6.Bush6Config)
+hunt_crossley_chi_s_per_m = 300.0 # Hunt–Crossley χ (동역학만)
+seal_normal_n = 0.0               # 가정: 시일 법선력 F_seal = 0 (사용자 2026-11-26). 원심력 m_r ω² e 는 크랭크 핀이 받음
+load_threshold_n = 1.0            # "하중 없음"과 "하중 있음"을 가르는 문턱
+winkler_length_m = 1.0e-3         # 민감도용 Winkler 법칙: l_w
+winkler_modulus_pa = 115.0e9      # 민감도용 Winkler 법칙: 강–강 일반 E′
+source = "G-T 7 명세 2.4, 2.6, 4. F_seal = 0 은 사용자 결정(2026-11-26); 근거 문헌 확인은 cite-only-what-was-read 규칙에 따라 따로"
